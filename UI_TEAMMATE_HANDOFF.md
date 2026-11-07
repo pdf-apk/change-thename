@@ -26,3 +26,12 @@ Your UI widgets in `lib/presentation/` can directly consume:
    - `saveOrUpdateLesson(..., reason: '...')`
    - `exportJsonString(copyToClipboard: true, reason: '...')`
    - `resetOverridesToDefaults(reason: '...')`
+
+---
+
+## 3. Important UX Flow Note for UI Agent (Book Selection -> Dynamic Lessons Menu)
+- **Book Names & Lesson Counts are Dynamic:** Never hardcode book names or a fixed number of lessons in the UI.
+- **Expected Navigation Flow:**
+  1. When the user enters the app or switches books, display the selectable **Books** (derived dynamically from the `subject` / `bookPath` in `lessons` catalog).
+  2. Once a Book is selected, display its specific **Lessons Menu** (`درس ۱`, `درس ۲`, ... up to whatever number of lessons `N` are defined for that book).
+  3. Clicking any lesson calls `pdfReaderController.selectLesson(lesson, reason: 'User selected lesson from book menu')` to jump directly to its calibrated start page.

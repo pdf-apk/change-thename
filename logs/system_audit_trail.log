@@ -23,3 +23,8 @@
 │ REASON   : "Verified 100% folder boundary isolation. Data, Core, and Logic layers are locked and complete. Ready for UI teammate agent to build inside lib/presentation/."
 │ METADATA : {"uiScope":"lib/presentation/","lockedScopes":["lib/core/","lib/data/","lib/logic/","assets/"]}
 └──────────────────────────────────────────────────────────────────────────
+┌──────────────────────────────────────────────────────────────────────────
+│ [2026-11-07T17:43:00.000Z] [PERSIST ] ACTION: RoadmapNote.DynamicBookAndLessonMenuRecorded
+│ REASON   : "Recorded product requirement in UI_TEAMMATE_HANDOFF.md: book titles and lesson counts (Lesson 1..N per book) must be dynamically selectable and customizable in upcoming phases."
+│ METADATA : {"handoffFile":"UI_TEAMMATE_HANDOFF.md","auditFile":"AGENT_AUDIT_LOG.md"}
+└──────────────────────────────────────────────────────────────────────────

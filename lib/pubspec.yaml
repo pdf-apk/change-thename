@@ -1,0 +1,27 @@
+name: offline_pdf_reader
+description: Offline cross-platform (Android APK + Windows Desktop EXE) educational PDF reader with strict AI-agent boundary isolation and structured audit logging.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.1.2
+  shared_preferences: ^2.2.3
+  syncfusion_flutter_pdfviewer: ^25.1.35
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.2
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/data/lessons.json
+    - assets/pdfs/book1.pdf
+    - assets/pdfs/book2.pdf

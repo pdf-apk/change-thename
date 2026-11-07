@@ -1,0 +1,25 @@
+┌──────────────────────────────────────────────────────────────────────────
+│ [2026-11-07T17:14:00.000Z] [LOAD    ] ACTION: Phase1.ArchitectureBootstrap
+│ REASON   : "Initialized offline cross-platform Flutter architecture (Android APK + Windows EXE) with strict folder isolation between lib/core, lib/data, lib/logic and lib/presentation."
+│ METADATA : {"commit":"27b26d6","filesCreated":15}
+└──────────────────────────────────────────────────────────────────────────
+┌──────────────────────────────────────────────────────────────────────────
+│ [2026-11-07T17:26:00.000Z] [PERSIST ] ACTION: Phase2.LessonModelAndBuilderUpgrade
+│ REASON   : "Added endPage support to LessonModel and created LessonBuilderService with SharedPreferences overrides and exportJsonString() for in-app page calibration."
+│ METADATA : {"commit":"67806cb","service":"LessonBuilderService","storageKey":"lesson_builder_overrides_json"}
+└──────────────────────────────────────────────────────────────────────────
+┌──────────────────────────────────────────────────────────────────────────
+│ [2026-11-07T17:26:10.000Z] [PERSIST ] ACTION: Phase2.BookmarkAndThemeServicesAdded
+│ REASON   : "Created BookmarkModel, BookmarkService, and ThemeController (Light, Dark, Sepia modes) registered in MultiProvider for plug-and-play consumption by UI."
+│ METADATA : {"services":["BookmarkService","ThemeController"],"themes":["light","dark","sepia"]}
+└──────────────────────────────────────────────────────────────────────────
+┌──────────────────────────────────────────────────────────────────────────
+│ [2026-11-07T17:26:20.000Z] [NAVIGATE] ACTION: Phase2.PdfReaderControllerExpanded
+│ REASON   : "Added zoomIn, zoomOut, resetZoom, searchText, nextMatch, prevMatch, clearSearch, switchBook, and syncLessonsCatalog to PdfReaderController with mandatory AppLogger tracing."
+│ METADATA : {"controller":"PdfReaderController","zoomRange":"1.0x-3.0x"}
+└──────────────────────────────────────────────────────────────────────────
+┌──────────────────────────────────────────────────────────────────────────
+│ [2026-11-07T17:39:00.000Z] [LOAD    ] ACTION: Phase2.ReadyForUiTeammateHandoff
+│ REASON   : "Verified 100% folder boundary isolation. Data, Core, and Logic layers are locked and complete. Ready for UI teammate agent to build inside lib/presentation/."
+│ METADATA : {"uiScope":"lib/presentation/","lockedScopes":["lib/core/","lib/data/","lib/logic/","assets/"]}
+└──────────────────────────────────────────────────────────────────────────

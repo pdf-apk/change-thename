@@ -43,3 +43,7 @@ app.*.map.json
 *.keystore
 *.jks
 key.properties
+-e 
+# Allow audit logs in logs/ directory
+!logs/
+!logs/*.log

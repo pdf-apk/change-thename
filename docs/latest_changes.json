@@ -1,0 +1,25 @@
+{
+  "repository": "pdf-apk/change-thename",
+  "branch": "main",
+  "monitored_folder": "docs/",
+  "check_interval_minutes": 10,
+  "last_updated_utc": "2026-11-07T18:42:00Z",
+  "phase": "Phase 2 — Centralized Documentation & Telegram Bot Monitoring",
+  "latest_action": "DocsFolder.CentralizedForTelegramBot",
+  "reason": "Moved all informational, explanatory, UI handoff, and audit log sections into the dedicated docs/ folder so the user's Telegram bot can monitor and report repository updates every 10 minutes.",
+  "summary_fa": "تمام بخش‌های اطلاعاتی، توضیحاتی، راهنمای همکار UI و لاگ‌های سیستم در پوشه اختصاصی docs/ قرار گرفتند تا بات تلگرام هر ۱۰ دقیقه تغییرات را به‌صورت متمرکز بررسی و اعلام کند.",
+  "telegram_ready_message_fa": "🔔 گزارش تغییرات پروژه (PDF Reader)\n📂 پوشه رصدشده: docs/\n🕒 زمان: 2026-11-07 18:42 UTC\n✅ تغییر جدید: تجمیع تمام بخش‌های اطلاعاتی، توضیحاتی و لاگ‌های سیستم در پوشه اختصاصی docs/ برای پایش ۱۰ دقیقه‌ای بات تلگرام.\n📌 وضعیت هسته (Core/Data/Logic): تکمیل و قفل‌شده\n🎨 وضعیت UI (lib/presentation): آماده توسعه منوی داینامیک کتاب‌ها و درس‌ها",
+  "files_in_docs_folder": [
+    "docs/TELEGRAM_BOT_FEED.md",
+    "docs/latest_changes.json",
+    "docs/AGENT_AUDIT_LOG.md",
+    "docs/UI_TEAMMATE_HANDOFF.md",
+    "docs/README.md",
+    "docs/system_audit_trail.log"
+  ],
+  "architecture_status": {
+    "core_data_logic_scope": "LOCKED_AND_COMPLETE",
+    "presentation_ui_scope": "READY_FOR_UI_TEAMMATE",
+    "dynamic_book_and_lesson_menu": "DOCUMENTED_IN_HANDOFF"
+  }
+}

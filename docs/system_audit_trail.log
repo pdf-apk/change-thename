@@ -25,14 +25,15 @@
 └──────────────────────────────────────────────────────────────────────────
 ┌──────────────────────────────────────────────────────────────────────────
 │ [2026-11-07T17:43:00.000Z] [PERSIST ] ACTION: RoadmapNote.DynamicBookAndLessonMenuRecorded
-│ REASON   : "Recorded product requirement in UI_TEAMMATE_HANDOFF.md: book titles and lesson counts (Lesson 1..N per book) must be dynamically selectable and customizable in upcoming phases."
-│ METADATA : {"handoffFile":"UI_TEAMMATE_HANDOFF.md","auditFile":"AGENT_AUDIT_LOG.md"}
+│ REASON   : "Recorded product requirement in docs/UI_TEAMMATE_HANDOFF.md: book titles and lesson counts (Lesson 1..N per book) must be dynamically selectable and customizable in upcoming phases."
+│ METADATA : {"handoffFile":"docs/UI_TEAMMATE_HANDOFF.md","auditFile":"docs/AGENT_AUDIT_LOG.md"}
 └──────────────────────────────────────────────────────────────────────────
 ┌──────────────────────────────────────────────────────────────────────────
-│ [2026-11-07T17:54:33Z] [PERSIST ] ACTION: GitHubAutoSync.Push
-│ REASON   : "Initialize automated one-step GitHub sync pipeline"
+│ [2026-11-07T18:42:00.000Z] [PERSIST ] ACTION: DocsFolder.CentralizedForTelegramBot
+│ REASON   : "Consolidated all informational, explanatory, UI handoff, and audit log files into the dedicated docs/ folder for 10-minute Telegram bot change monitoring."
+│ METADATA : {"folder":"docs/","files":["docs/TELEGRAM_BOT_FEED.md","docs/latest_changes.json","docs/AGENT_AUDIT_LOG.md","docs/UI_TEAMMATE_HANDOFF.md","docs/README.md","docs/system_audit_trail.log"]}
 └──────────────────────────────────────────────────────────────────────────
 ┌──────────────────────────────────────────────────────────────────────────
-│ [2026-11-07T17:55:00Z] [PERSIST ] ACTION: GitHubAutoSync.Push
-│ REASON   : "Ensure clean root directory layout and automated boundary-safe sync"
+│ [2026-11-07T18:44:24Z] [PERSIST ] ACTION: GitHubAutoSync.Push
+│ REASON   : "Move all informational, explanatory, UI handoff & audit files into dedicated docs/ folder for 10-min Telegram bot"
 └──────────────────────────────────────────────────────────────────────────

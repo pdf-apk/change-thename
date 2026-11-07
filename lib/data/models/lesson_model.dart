@@ -13,6 +13,7 @@ class LessonModel {
   final String title;
   final String bookPath;
   final int pageNumber;
+  final int? endPage;
   final String subject;
 
   const LessonModel({
@@ -20,6 +21,7 @@ class LessonModel {
     required this.title,
     required this.bookPath,
     required this.pageNumber,
+    this.endPage,
     required this.subject,
   });
 
@@ -28,6 +30,7 @@ class LessonModel {
     final String? title = json['title'] as String?;
     final String? bookPath = json['book_path'] as String?;
     final dynamic rawPageNumber = json['page_number'];
+    final dynamic rawEndPage = json['end_page'];
     final String? subject = json['subject'] as String?;
 
     if (id == null || id.trim().isEmpty) {
@@ -44,6 +47,17 @@ class LessonModel {
         'LessonModel.fromJson: Invalid "page_number" ($rawPageNumber) for lesson "$id". Must be an integer >= 1.',
       );
     }
+
+    int? parsedEndPage;
+    if (rawEndPage != null) {
+      if (rawEndPage is! int || rawEndPage < rawPageNumber) {
+        throw FormatException(
+          'LessonModel.fromJson: Invalid "end_page" ($rawEndPage) for lesson "$id". Must be null or an integer >= page_number ($rawPageNumber).',
+        );
+      }
+      parsedEndPage = rawEndPage;
+    }
+
     if (subject == null || subject.trim().isEmpty) {
       throw FormatException('LessonModel.fromJson: Missing or empty "subject" for lesson "$id".');
     }
@@ -53,6 +67,7 @@ class LessonModel {
       title: title.trim(),
       bookPath: bookPath.trim(),
       pageNumber: rawPageNumber,
+      endPage: parsedEndPage,
       subject: subject.trim(),
     );
   }
@@ -63,6 +78,7 @@ class LessonModel {
       'title': title,
       'book_path': bookPath,
       'page_number': pageNumber,
+      if (endPage != null) 'end_page': endPage,
       'subject': subject,
     };
   }
@@ -72,6 +88,8 @@ class LessonModel {
     String? title,
     String? bookPath,
     int? pageNumber,
+    int? endPage,
+    bool clearEndPage = false,
     String? subject,
   }) {
     return LessonModel(
@@ -79,9 +97,13 @@ class LessonModel {
       title: title ?? this.title,
       bookPath: bookPath ?? this.bookPath,
       pageNumber: pageNumber ?? this.pageNumber,
+      endPage: clearEndPage ? null : (endPage ?? this.endPage),
       subject: subject ?? this.subject,
     );
   }
+
+  String get pageRangeLabel =>
+      endPage != null ? 'ص $pageNumber تا $endPage' : 'ص $pageNumber';
 
   @override
   bool operator ==(Object other) {
@@ -91,14 +113,16 @@ class LessonModel {
         other.title == title &&
         other.bookPath == bookPath &&
         other.pageNumber == pageNumber &&
+        other.endPage == endPage &&
         other.subject == subject;
   }
 
   @override
-  int get hashCode => Object.hash(id, title, bookPath, pageNumber, subject);
+  int get hashCode =>
+      Object.hash(id, title, bookPath, pageNumber, endPage, subject);
 
   @override
   String toString() {
-    return 'LessonModel(id: $id, title: $title, bookPath: $bookPath, pageNumber: $pageNumber, subject: $subject)';
+    return 'LessonModel(id: $id, title: $title, bookPath: $bookPath, pageNumber: $pageNumber, endPage: $endPage, subject: $subject)';
   }
 }

@@ -64,6 +64,9 @@ class AppLogger {
 
   static final List<LogEntry> _auditHistory = <LogEntry>[];
 
+  /// Reactive notifier so in-app live log panels update immediately when any service logs.
+  static final ValueNotifier<int> logCountNotifier = ValueNotifier<int>(0);
+
   /// Read-only view of all structured logs recorded during the current session.
   static List<LogEntry> get auditHistory => List<LogEntry>.unmodifiable(_auditHistory);
 
@@ -87,6 +90,7 @@ class AppLogger {
     );
 
     _auditHistory.add(entry);
+    logCountNotifier.value = _auditHistory.length;
     debugPrint(entry.toFormattedConsoleBlock());
     return entry;
   }
@@ -155,6 +159,7 @@ class AppLogger {
   /// Clears in-memory history only when explicitly requested during test resets.
   static void clearHistoryForTesting({required String reason}) {
     _auditHistory.clear();
+    logCountNotifier.value = 0;
     logLoad(
       action: 'AppLogger.clearHistoryForTesting',
       reason: reason,

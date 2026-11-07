@@ -4,6 +4,7 @@
     "title": "فصل اول: مجموعه‌ها، الگوها و دنباله‌ها",
     "book_path": "assets/pdfs/book1.pdf",
     "page_number": 1,
+    "end_page": 13,
     "subject": "ریاضی پایه دهم"
   },
   {
@@ -11,6 +12,7 @@
     "title": "فصل دوم: مثلثات و نسبت‌های مثلثاتی",
     "book_path": "assets/pdfs/book1.pdf",
     "page_number": 14,
+    "end_page": 28,
     "subject": "ریاضی پایه دهم"
   },
   {
@@ -18,6 +20,7 @@
     "title": "فصل سوم: توان‌های گویا و عبارت‌های جبری",
     "book_path": "assets/pdfs/book1.pdf",
     "page_number": 29,
+    "end_page": 45,
     "subject": "ریاضی پایه دهم"
   },
   {
@@ -25,6 +28,7 @@
     "title": "فصل اول: فیزیک و اندازه‌گیری کمیت‌ها",
     "book_path": "assets/pdfs/book2.pdf",
     "page_number": 1,
+    "end_page": 17,
     "subject": "فیزیک پایه دهم"
   },
   {
@@ -32,6 +36,7 @@
     "title": "فصل دوم: کار، انرژی و توان در سامانه",
     "book_path": "assets/pdfs/book2.pdf",
     "page_number": 18,
+    "end_page": 34,
     "subject": "فیزیک پایه دهم"
   },
   {
@@ -39,6 +44,7 @@
     "title": "فصل سوم: ویژگی‌های فیزیکی مواد و فشار",
     "book_path": "assets/pdfs/book2.pdf",
     "page_number": 35,
+    "end_page": 52,
     "subject": "فیزیک پایه دهم"
   }
 ]

@@ -22,10 +22,17 @@ class PdfReaderController extends ChangeNotifier {
   LessonModel? _activeLesson;
   String _loadedBookPath = AppConstants.defaultBook1Path;
   int _currentPageNumber = AppConstants.defaultInitialPage;
+  int _totalPagesCount = 0;
   int? _pendingTargetPageAfterDocumentLoad;
   String? _pendingJumpReason;
   bool _isLoading = false;
   String? _errorMessage;
+
+  // Phase 2: Zoom & In-PDF Text Search State
+  double _zoomLevel = AppConstants.defaultZoomLevel;
+  PdfTextSearchResult? _searchResult;
+  String _searchQuery = '';
+  bool _isSearching = false;
 
   PdfReaderController({
     required LessonRepository lessonRepository,
@@ -36,16 +43,32 @@ class PdfReaderController extends ChangeNotifier {
         pdfViewerController = viewerController ?? PdfViewerController();
 
   // Public Read-Only Getters for `lib/presentation/` consumers
-  List<LessonModel> get lessons => _lessons;
+  List<LessonModel> get lessons => List<LessonModel>.unmodifiable(_lessons);
   LessonModel? get activeLesson => _activeLesson;
   String get loadedBookPath => _loadedBookPath;
   int get currentPageNumber => _currentPageNumber;
+  int get totalPagesCount => _totalPagesCount;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   List<LogEntry> get auditLogs => AppLogger.auditHistory;
 
-  /// Bootstraps lessons from `assets/data/lessons.json` and restores saved reading progress.
-  Future<void> initialize({required String reason}) async {
+  // Phase 2 Getters
+  double get zoomLevel => _zoomLevel;
+  String get searchQuery => _searchQuery;
+  bool get isSearching => _isSearching;
+  int get currentSearchMatchIndex =>
+      _searchResult != null && _searchResult!.totalInstanceCount > 0
+          ? _searchResult!.currentInstanceIndex
+          : 0;
+  int get totalSearchMatchesCount =>
+      _searchResult != null ? _searchResult!.totalInstanceCount : 0;
+  bool get hasSearchMatches => totalSearchMatchesCount > 0;
+
+  /// Bootstraps lessons (from provided initialCatalog or LessonRepository) and restores saved progress.
+  Future<void> initialize({
+    List<LessonModel>? initialCatalog,
+    required String reason,
+  }) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -56,16 +79,23 @@ class PdfReaderController extends ChangeNotifier {
     );
 
     try {
-      _lessons = await _lessonRepository.loadLessons(
-        reason: 'Initial catalog fetch triggered by PdfReaderController.initialize ($reason)',
-      );
+      if (initialCatalog != null && initialCatalog.isNotEmpty) {
+        _lessons = List<LessonModel>.from(initialCatalog);
+      } else {
+        _lessons = await _lessonRepository.loadLessons(
+          reason:
+              'Initial catalog fetch triggered by PdfReaderController.initialize ($reason)',
+        );
+      }
 
       if (_lessons.isEmpty) {
         throw StateError('No lessons were found in assets/data/lessons.json.');
       }
 
-      final UserProgressSnapshot savedSnapshot = await _userProgressService.loadProgress(
-        reason: 'Check SharedPreferences for last active lesson and page ($reason)',
+      final UserProgressSnapshot savedSnapshot =
+          await _userProgressService.loadProgress(
+        reason:
+            'Check SharedPreferences for last active lesson and page ($reason)',
       );
 
       if (savedSnapshot.hasSavedProgress) {
@@ -76,13 +106,16 @@ class PdfReaderController extends ChangeNotifier {
 
         _activeLesson = matchedLesson;
         _loadedBookPath = savedSnapshot.lastBookPath ?? matchedLesson.bookPath;
-        _currentPageNumber = savedSnapshot.lastPageNumber ?? matchedLesson.pageNumber;
+        _currentPageNumber =
+            savedSnapshot.lastPageNumber ?? matchedLesson.pageNumber;
         _pendingTargetPageAfterDocumentLoad = _currentPageNumber;
-        _pendingJumpReason = 'Restored saved session from SharedPreferences ($reason)';
+        _pendingJumpReason =
+            'Restored saved session from SharedPreferences ($reason)';
 
         AppLogger.logNavigate(
           action: 'PdfReaderController.initialize.restoreSession',
-          reason: 'Restored user session to lesson "${matchedLesson.id}" at page $_currentPageNumber ($reason)',
+          reason:
+              'Restored user session to lesson "${matchedLesson.id}" at page $_currentPageNumber ($reason)',
           metadata: <String, dynamic>{
             'lessonId': matchedLesson.id,
             'bookPath': _loadedBookPath,
@@ -95,11 +128,13 @@ class PdfReaderController extends ChangeNotifier {
         _loadedBookPath = firstLesson.bookPath;
         _currentPageNumber = firstLesson.pageNumber;
         _pendingTargetPageAfterDocumentLoad = firstLesson.pageNumber;
-        _pendingJumpReason = 'Defaulted to first lesson on clean install ($reason)';
+        _pendingJumpReason =
+            'Defaulted to first lesson on clean install ($reason)';
 
         AppLogger.logNavigate(
           action: 'PdfReaderController.initialize.defaultFirstLesson',
-          reason: 'No previous SharedPreferences state found; selected "${firstLesson.id}" ($reason)',
+          reason:
+              'No previous SharedPreferences state found; selected "${firstLesson.id}" ($reason)',
           metadata: <String, dynamic>{
             'lessonId': firstLesson.id,
             'bookPath': _loadedBookPath,
@@ -128,6 +163,89 @@ class PdfReaderController extends ChangeNotifier {
     }
   }
 
+  /// Synchronizes the controller's lesson list when `LessonBuilderService` updates or adds lessons.
+  void syncLessonsCatalog(
+    List<LessonModel> updatedLessons, {
+    required String reason,
+  }) {
+    if (updatedLessons.isEmpty) return;
+    _lessons = List<LessonModel>.from(updatedLessons);
+
+    if (_activeLesson != null) {
+      _activeLesson = _lessons.firstWhere(
+        (LessonModel l) => l.id == _activeLesson!.id,
+        orElse: () => _lessons.first,
+      );
+    } else {
+      _activeLesson = _lessons.first;
+    }
+
+    AppLogger.logLoad(
+      action: 'PdfReaderController.syncLessonsCatalog',
+      reason: reason,
+      metadata: <String, dynamic>{
+        'lessonCount': _lessons.length,
+        'activeLessonId': _activeLesson?.id,
+      },
+    );
+    notifyListeners();
+  }
+
+  /// Quick book switcher (e.g., switching between Book 1 and Book 2 from the top bar).
+  Future<void> switchBook(
+    String targetBookPath, {
+    int? targetPage,
+    required String reason,
+  }) async {
+    final LessonModel? matchingLessonForBook = _lessons
+        .cast<LessonModel?>()
+        .firstWhere(
+          (LessonModel? l) => l != null && l.bookPath == targetBookPath,
+          orElse: () => null,
+        );
+
+    if (matchingLessonForBook != null && targetPage == null) {
+      await selectLesson(
+        matchingLessonForBook,
+        reason: 'Quick book switch to "$targetBookPath" ($reason)',
+      );
+      return;
+    }
+
+    final String previousBookPath = _loadedBookPath;
+    final int resolvedPage = targetPage ?? 1;
+    _loadedBookPath = targetBookPath;
+    _currentPageNumber = resolvedPage;
+    if (matchingLessonForBook != null) {
+      _activeLesson = matchingLessonForBook;
+    }
+
+    if (previousBookPath != targetBookPath) {
+      clearSearch(
+        reason: 'Clear active search before swapping PDF book to $targetBookPath',
+      );
+      _pendingTargetPageAfterDocumentLoad = resolvedPage;
+      _pendingJumpReason =
+          'Jump to page $resolvedPage after switching book to $targetBookPath ($reason)';
+
+      AppLogger.logLoad(
+        action: 'PdfReaderController.switchBook',
+        reason: reason,
+        metadata: <String, dynamic>{
+          'previousBookPath': previousBookPath,
+          'newBookPath': targetBookPath,
+          'targetPage': resolvedPage,
+        },
+      );
+      notifyListeners();
+    } else {
+      await jumpToPage(
+        resolvedPage,
+        reason: reason,
+      );
+    }
+  }
+
   /// Selects a lesson, swaps the active PDF asset if `bookPath` differs, and jumps to its starting page.
   Future<void> selectLesson(
     LessonModel lesson, {
@@ -142,33 +260,42 @@ class PdfReaderController extends ChangeNotifier {
     _errorMessage = null;
 
     if (isDocumentSwapRequired) {
+      clearSearch(
+        reason: 'Reset in-PDF search state before loading new book ${lesson.bookPath}',
+      );
       _pendingTargetPageAfterDocumentLoad = lesson.pageNumber;
-      _pendingJumpReason = 'Deferred jump after swapping PDF document to ${lesson.bookPath} ($reason)';
+      _pendingJumpReason =
+          'Deferred jump after swapping PDF document to ${lesson.bookPath} ($reason)';
 
       AppLogger.logLoad(
         action: 'PdfReaderController.selectLesson.swapDocument',
-        reason: 'Swapping PDF asset from "$previousBookPath" to "${lesson.bookPath}" for lesson "${lesson.id}" ($reason)',
+        reason:
+            'Swapping PDF asset from "$previousBookPath" to "${lesson.bookPath}" for lesson "${lesson.id}" ($reason)',
         metadata: <String, dynamic>{
           'previousBookPath': previousBookPath,
           'newBookPath': lesson.bookPath,
           'targetLessonId': lesson.id,
           'targetPage': lesson.pageNumber,
+          'endPage': lesson.endPage,
         },
       );
       notifyListeners();
     } else {
       AppLogger.logNavigate(
         action: 'PdfReaderController.selectLesson.sameDocument',
-        reason: 'Switching to lesson "${lesson.id}" within already loaded book "${lesson.bookPath}" ($reason)',
+        reason:
+            'Switching to lesson "${lesson.id}" within already loaded book "${lesson.bookPath}" ($reason)',
         metadata: <String, dynamic>{
           'lessonId': lesson.id,
           'bookPath': lesson.bookPath,
           'targetPage': lesson.pageNumber,
+          'endPage': lesson.endPage,
         },
       );
-      jumpToPage(
+      await jumpToPage(
         lesson.pageNumber,
-        reason: 'Jump to start of lesson "${lesson.id}" (${lesson.title}) ($reason)',
+        reason:
+            'Jump to start of lesson "${lesson.id}" (${lesson.title}) ($reason)',
       );
       return;
     }
@@ -190,7 +317,8 @@ class PdfReaderController extends ChangeNotifier {
     if (page < 1) {
       AppLogger.logError(
         action: 'PdfReaderController.jumpToPage.invalidPage',
-        reason: 'Rejected jumpToPage($page) because page index must be >= 1 ($reason)',
+        reason:
+            'Rejected jumpToPage($page) because page index must be >= 1 ($reason)',
         metadata: <String, dynamic>{
           'requestedPage': page,
           'activeBookPath': _loadedBookPath,
@@ -205,15 +333,17 @@ class PdfReaderController extends ChangeNotifier {
     try {
       pdfViewerController.jumpToPage(page);
     } catch (error, stackTrace) {
-      // If the native/widget viewer controller is not yet attached in headless tests,
-      // we still log the state update and record any attachment warning.
       AppLogger.logError(
         action: 'PdfReaderController.jumpToPage.viewerWarning',
-        reason: 'PdfViewerController threw while executing jumpToPage($page) ($reason)',
+        reason:
+            'PdfViewerController threw while executing jumpToPage($page) ($reason)',
         error: error,
         stackTrace: stackTrace,
       );
     }
+
+    // Automatically match active lesson for the current book and page range
+    _updateActiveLessonForPage(page);
 
     AppLogger.logNavigate(
       action: 'PdfReaderController.jumpToPage',
@@ -238,13 +368,192 @@ class PdfReaderController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Callback invoked by `SfPdfViewer.asset` `onDocumentLoaded` when a PDF finishes loading.
+  // ==========================================================================
+  // PHASE 2: ZOOM CONTROLS
+  // ==========================================================================
+
+  void zoomIn({required String reason}) {
+    final double targetZoom = (_zoomLevel + AppConstants.zoomStep)
+        .clamp(AppConstants.minZoomLevel, AppConstants.maxZoomLevel);
+    setZoomLevel(targetZoom, reason: reason);
+  }
+
+  void zoomOut({required String reason}) {
+    final double targetZoom = (_zoomLevel - AppConstants.zoomStep)
+        .clamp(AppConstants.minZoomLevel, AppConstants.maxZoomLevel);
+    setZoomLevel(targetZoom, reason: reason);
+  }
+
+  void resetZoom({required String reason}) {
+    setZoomLevel(AppConstants.defaultZoomLevel, reason: reason);
+  }
+
+  void setZoomLevel(double newZoom, {required String reason}) {
+    final double clampedZoom = newZoom.clamp(
+      AppConstants.minZoomLevel,
+      AppConstants.maxZoomLevel,
+    );
+    final double previousZoom = _zoomLevel;
+    _zoomLevel = clampedZoom;
+
+    try {
+      pdfViewerController.zoomLevel = clampedZoom;
+    } catch (error, stackTrace) {
+      AppLogger.logError(
+        action: 'PdfReaderController.setZoomLevel.viewerWarning',
+        reason:
+            'PdfViewerController could not apply zoomLevel=$clampedZoom ($reason)',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    AppLogger.logNavigate(
+      action: 'PdfReaderController.setZoomLevel',
+      reason: reason,
+      metadata: <String, dynamic>{
+        'bookPath': _loadedBookPath,
+        'previousZoom': previousZoom,
+        'newZoom': _zoomLevel,
+      },
+    );
+
+    notifyListeners();
+  }
+
+  // ==========================================================================
+  // PHASE 2: IN-PDF TEXT SEARCH CONTROLS
+  // ==========================================================================
+
+  void searchText(String query, {required String reason}) {
+    final String trimmed = query.trim();
+    if (trimmed.isEmpty) {
+      clearSearch(reason: 'Empty search query submitted ($reason)');
+      return;
+    }
+
+    _searchQuery = trimmed;
+    _isSearching = true;
+    notifyListeners();
+
+    AppLogger.logLoad(
+      action: 'PdfReaderController.searchText.start',
+      reason: reason,
+      metadata: <String, dynamic>{
+        'query': _searchQuery,
+        'bookPath': _loadedBookPath,
+      },
+    );
+
+    try {
+      _searchResult?.removeListener(_onSearchResultChanged);
+      _searchResult = pdfViewerController.searchText(_searchQuery);
+      _searchResult?.addListener(_onSearchResultChanged);
+      _isSearching = false;
+      notifyListeners();
+    } catch (error, stackTrace) {
+      _isSearching = false;
+      AppLogger.logError(
+        action: 'PdfReaderController.searchText.failed',
+        reason: 'In-PDF search failed for query "$_searchQuery" ($reason)',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      notifyListeners();
+    }
+  }
+
+  void _onSearchResultChanged() {
+    if (_searchResult == null) return;
+    AppLogger.logNavigate(
+      action: 'PdfReaderController.searchText.resultUpdated',
+      reason:
+          'Search result updated for query "$_searchQuery" (${_searchResult!.currentInstanceIndex}/${_searchResult!.totalInstanceCount})',
+      metadata: <String, dynamic>{
+        'query': _searchQuery,
+        'currentInstanceIndex': _searchResult!.currentInstanceIndex,
+        'totalInstanceCount': _searchResult!.totalInstanceCount,
+        'isSearchCompleted': _searchResult!.isSearchCompleted,
+      },
+    );
+    notifyListeners();
+  }
+
+  void nextMatch({required String reason}) {
+    if (_searchResult == null || _searchResult!.totalInstanceCount == 0) {
+      AppLogger.logError(
+        action: 'PdfReaderController.nextMatch.noActiveMatches',
+        reason: 'Cannot advance to next search match because no matches exist ($reason)',
+      );
+      return;
+    }
+    _searchResult!.nextInstance();
+    AppLogger.logNavigate(
+      action: 'PdfReaderController.nextMatch',
+      reason: reason,
+      metadata: <String, dynamic>{
+        'query': _searchQuery,
+        'currentMatchIndex': _searchResult!.currentInstanceIndex,
+        'totalMatches': _searchResult!.totalInstanceCount,
+      },
+    );
+    notifyListeners();
+  }
+
+  void prevMatch({required String reason}) {
+    if (_searchResult == null || _searchResult!.totalInstanceCount == 0) {
+      AppLogger.logError(
+        action: 'PdfReaderController.prevMatch.noActiveMatches',
+        reason: 'Cannot move to previous search match because no matches exist ($reason)',
+      );
+      return;
+    }
+    _searchResult!.previousInstance();
+    AppLogger.logNavigate(
+      action: 'PdfReaderController.prevMatch',
+      reason: reason,
+      metadata: <String, dynamic>{
+        'query': _searchQuery,
+        'currentMatchIndex': _searchResult!.currentInstanceIndex,
+        'totalMatches': _searchResult!.totalInstanceCount,
+      },
+    );
+    notifyListeners();
+  }
+
+  void clearSearch({required String reason}) {
+    if (_searchQuery.isEmpty && _searchResult == null) return;
+
+    final String previousQuery = _searchQuery;
+    _searchResult?.removeListener(_onSearchResultChanged);
+    _searchResult?.clear();
+    _searchResult = null;
+    _searchQuery = '';
+    _isSearching = false;
+
+    AppLogger.logNavigate(
+      action: 'PdfReaderController.clearSearch',
+      reason: reason,
+      metadata: <String, dynamic>{
+        'clearedQuery': previousQuery,
+        'bookPath': _loadedBookPath,
+      },
+    );
+    notifyListeners();
+  }
+
+  // ==========================================================================
+  // PDF VIEWER WIDGET CALLBACKS
+  // ==========================================================================
+
   void onPdfDocumentLoaded(PdfDocumentLoadedDetails details) {
     final int totalPages = details.document.pages.count;
+    _totalPagesCount = totalPages;
 
     AppLogger.logLoad(
       action: 'PdfReaderController.onPdfDocumentLoaded',
-      reason: 'PDF asset "$_loadedBookPath" loaded into SfPdfViewer ($totalPages pages)',
+      reason:
+          'PDF asset "$_loadedBookPath" loaded into SfPdfViewer ($totalPages pages)',
       metadata: <String, dynamic>{
         'bookPath': _loadedBookPath,
         'totalPages': totalPages,
@@ -253,7 +562,8 @@ class PdfReaderController extends ChangeNotifier {
     );
 
     if (_pendingTargetPageAfterDocumentLoad != null) {
-      final int targetPage = _pendingTargetPageAfterDocumentLoad!.clamp(1, totalPages);
+      final int targetPage =
+          _pendingTargetPageAfterDocumentLoad!.clamp(1, totalPages);
       final String jumpReason =
           _pendingJumpReason ?? 'Post-load jump to target page $targetPage';
 
@@ -269,7 +579,6 @@ class PdfReaderController extends ChangeNotifier {
     }
   }
 
-  /// Callback invoked by `SfPdfViewer.asset` `onDocumentLoadFailed`.
   void onPdfDocumentLoadFailed(PdfDocumentLoadFailedDetails details) {
     _errorMessage = '${details.error}: ${details.description}';
     AppLogger.logError(
@@ -284,7 +593,6 @@ class PdfReaderController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Callback invoked by `SfPdfViewer.asset` `onPageChanged`.
   Future<void> onPdfPageChanged(PdfPageChangedDetails details) async {
     if (_currentPageNumber == details.newPageNumber) {
       return;
@@ -293,10 +601,12 @@ class PdfReaderController extends ChangeNotifier {
     final int oldPage = details.oldPageNumber;
     final int newPage = details.newPageNumber;
     _currentPageNumber = newPage;
+    _updateActiveLessonForPage(newPage);
 
     AppLogger.logNavigate(
       action: 'PdfReaderController.onPdfPageChanged',
-      reason: 'User or viewer scrolled from page $oldPage to page $newPage in "$_loadedBookPath"',
+      reason:
+          'User or viewer scrolled from page $oldPage to page $newPage in "$_loadedBookPath"',
       metadata: <String, dynamic>{
         'bookPath': _loadedBookPath,
         'activeLessonId': _activeLesson?.id,
@@ -315,5 +625,27 @@ class PdfReaderController extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  void _updateActiveLessonForPage(int page) {
+    final List<LessonModel> bookLessons = _lessons
+        .where((LessonModel l) => l.bookPath == _loadedBookPath)
+        .toList();
+    if (bookLessons.isEmpty) return;
+
+    for (final LessonModel lesson in bookLessons.reversed) {
+      final bool afterStart = page >= lesson.pageNumber;
+      final bool beforeEnd = lesson.endPage == null || page <= lesson.endPage!;
+      if (afterStart && beforeEnd) {
+        _activeLesson = lesson;
+        return;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchResult?.removeListener(_onSearchResultChanged);
+    super.dispose();
   }
 }

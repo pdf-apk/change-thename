@@ -163,7 +163,7 @@ class PdfReaderController extends ChangeNotifier {
     }
   }
 
-  /// Synchronizes the controller's lesson list when `LessonBuilderService` updates or adds lessons.
+  /// Synchronizes the controller's lesson list if the catalog is updated.
   void syncLessonsCatalog(
     List<LessonModel> updatedLessons, {
     required String reason,

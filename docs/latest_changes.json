@@ -3,12 +3,12 @@
   "branch": "main",
   "monitored_folder": "docs/",
   "check_interval_minutes": 10,
-  "last_updated_utc": "2026-11-07T18:42:00Z",
-  "phase": "Phase 2 — Centralized Documentation & Telegram Bot Monitoring",
-  "latest_action": "DocsFolder.CentralizedForTelegramBot",
-  "reason": "Moved all informational, explanatory, UI handoff, and audit log sections into the dedicated docs/ folder so the user's Telegram bot can monitor and report repository updates every 10 minutes.",
-  "summary_fa": "تمام بخش‌های اطلاعاتی، توضیحاتی، راهنمای همکار UI و لاگ‌های سیستم در پوشه اختصاصی docs/ قرار گرفتند تا بات تلگرام هر ۱۰ دقیقه تغییرات را به‌صورت متمرکز بررسی و اعلام کند.",
-  "telegram_ready_message_fa": "🔔 گزارش تغییرات پروژه (PDF Reader)\n📂 پوشه رصدشده: docs/\n🕒 زمان: 2026-11-07 18:42 UTC\n✅ تغییر جدید: تجمیع تمام بخش‌های اطلاعاتی، توضیحاتی و لاگ‌های سیستم در پوشه اختصاصی docs/ برای پایش ۱۰ دقیقه‌ای بات تلگرام.\n📌 وضعیت هسته (Core/Data/Logic): تکمیل و قفل‌شده\n🎨 وضعیت UI (lib/presentation): آماده توسعه منوی داینامیک کتاب‌ها و درس‌ها",
+  "last_updated_utc": "2026-11-08T14:15:00Z",
+  "phase": "Phase 3 — Clean & Pure Offline Architecture",
+  "latest_action": "SourceCode.CleanedAndPurified",
+  "reason": "Removed all placeholder course titles, completely removed in-app lesson/PDF editing features, ensured build-time immutable lessons.json and pure offline 2-book structure.",
+  "summary_fa": "سورس‌کد کاملاً پاک‌سازی شد؛ عناوین تستی حذف و ساختار خالص ۲ کتاب و درس‌های استاتیک پیاده شد. قابلیت ویرایش درون‌برنامه‌ای حذف و درس‌ها در زمان بیلد مشخص می‌شوند.",
+  "telegram_ready_message_fa": "🔔 گزارش تغییرات پروژه (PDF Reader)\n📂 پوشه رصدشده: docs/\n🕒 زمان: 2026-11-08 14:15 UTC\n✅ تغییر جدید: پاک‌سازی کامل سورس‌کد و حذف ادیتور درون‌برنامه‌ای؛ فایل‌های PDF و درس‌ها در زمان بیلد مشخص می‌شوند و درون اپلیکیشن غیرقابل تغییر هستند.\n📌 وضعیت: خالص، سبک و آماده بیلد APK و EXE",
   "files_in_docs_folder": [
     "docs/TELEGRAM_BOT_FEED.md",
     "docs/latest_changes.json",
@@ -18,8 +18,8 @@
     "docs/system_audit_trail.log"
   ],
   "architecture_status": {
-    "core_data_logic_scope": "LOCKED_AND_COMPLETE",
-    "presentation_ui_scope": "READY_FOR_UI_TEAMMATE",
-    "dynamic_book_and_lesson_menu": "DOCUMENTED_IN_HANDOFF"
+    "core_data_logic_scope": "CLEAN_AND_LOCKED",
+    "presentation_ui_scope": "CLEAN_READONLY_PREVIEW",
+    "in_app_editing": "DISABLED_COMPLETELY"
   }
 }

@@ -1,50 +1,34 @@
 [
   {
-    "id": "lesson_01",
-    "title": "فصل اول: مجموعه‌ها، الگوها و دنباله‌ها",
+    "id": "book1_lesson_01",
+    "title": "درس ۱",
     "book_path": "assets/pdfs/book1.pdf",
     "page_number": 1,
-    "end_page": 13,
-    "subject": "ریاضی پایه دهم"
+    "end_page": 10,
+    "subject": "کتاب ۱"
   },
   {
-    "id": "lesson_02",
-    "title": "فصل دوم: مثلثات و نسبت‌های مثلثاتی",
+    "id": "book1_lesson_02",
+    "title": "درس ۲",
     "book_path": "assets/pdfs/book1.pdf",
-    "page_number": 14,
-    "end_page": 28,
-    "subject": "ریاضی پایه دهم"
+    "page_number": 11,
+    "end_page": 20,
+    "subject": "کتاب ۱"
   },
   {
-    "id": "lesson_03",
-    "title": "فصل سوم: توان‌های گویا و عبارت‌های جبری",
-    "book_path": "assets/pdfs/book1.pdf",
-    "page_number": 29,
-    "end_page": 45,
-    "subject": "ریاضی پایه دهم"
-  },
-  {
-    "id": "lesson_04",
-    "title": "فصل اول: فیزیک و اندازه‌گیری کمیت‌ها",
+    "id": "book2_lesson_01",
+    "title": "درس ۱",
     "book_path": "assets/pdfs/book2.pdf",
     "page_number": 1,
-    "end_page": 17,
-    "subject": "فیزیک پایه دهم"
+    "end_page": 15,
+    "subject": "کتاب ۲"
   },
   {
-    "id": "lesson_05",
-    "title": "فصل دوم: کار، انرژی و توان در سامانه",
+    "id": "book2_lesson_02",
+    "title": "درس ۲",
     "book_path": "assets/pdfs/book2.pdf",
-    "page_number": 18,
-    "end_page": 34,
-    "subject": "فیزیک پایه دهم"
-  },
-  {
-    "id": "lesson_06",
-    "title": "فصل سوم: ویژگی‌های فیزیکی مواد و فشار",
-    "book_path": "assets/pdfs/book2.pdf",
-    "page_number": 35,
-    "end_page": 52,
-    "subject": "فیزیک پایه دهم"
+    "page_number": 16,
+    "end_page": 30,
+    "subject": "کتاب ۲"
   }
 ]

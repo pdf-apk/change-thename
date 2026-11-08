@@ -1,7 +1,6 @@
 # UI Teammate & AI Agent Handoff Guide (`docs/UI_TEAMMATE_HANDOFF.md`)
 
 > **بخش اطلاعاتی و راهنمای اختصاصی همکار UI (`lib/presentation/`)**
-> تمام مستندات و توضیحات پروژه در پوشهٔ `docs/` متمرکز شده‌اند تا بات تلگرام بتواند هر ۱۰ دقیقه تغییرات را رصد و گزارش کند.
 
 ---
 
@@ -36,19 +35,10 @@
    - **Methods:**
      - `setThemeMode(mode, reason: '...')`, `cycleThemeMode(reason: '...')`
 
-4. **`context.watch<LessonBuilderService>()`**
-   - **State:** `lessons`, `hasLocalOverrides`
-   - **Methods:**
-     - `saveOrUpdateLesson(..., reason: '...')`
-     - `exportJsonString(copyToClipboard: true, reason: '...')`
-     - `resetOverridesToDefaults(reason: '...')`
-
 ---
 
-## 3. Important UX Flow Note for UI Agent (انتخاب داینامیک کتاب و منوی درس ۱ تا N)
+## 3. قانون کلیدی: عدم ویرایش دروس یا تعویض PDF در داخل برنامه (Build-Time Only)
 
-- **نام کتاب‌ها و تعداد درس‌ها کاملاً پویا (Dynamic) هستند:** هرگز نام کتاب‌ها یا تعداد ثابتی از درس‌ها را در کدهای UI هاردکد (Hardcode) نکنید.
-- **جریان ناوبری مورد انتظار در UI:**
-  1. زمانی که کاربر وارد برنامه می‌شود یا قصد تعویض کتاب را دارد، لیست **کتاب‌های موجود** را به‌صورت داینامیک از روی فیلدهای `subject` و `bookPath` موجود در لیست `lessons` نمایش دهید.
-  2. پس از انتخاب هر کتاب، **منوی درس‌های همان کتاب** (`درس ۱`، `درس ۲` تا هر تعداد درس `N` که برای آن کتاب تعریف شده است) نمایش داده شود.
-  3. با کلیک کاربر روی هر درس، متد `pdfReaderController.selectLesson(lesson, reason: 'User selected lesson from book menu')` صدا زده شود تا مستقیم به صفحهٔ شروع (`pageNumber`) همان درس در فایل PDF پرش کند.
+- فایل‌های PDF (`assets/pdfs/book1.pdf` و `assets/pdfs/book2.pdf`) و درس‌های مربوط به هر کتاب در `assets/data/lessons.json` در زمان بیلد مشخص می‌شوند.
+- در داخل رابط کاربری برنامه نباید هیچ بخش تنظیمی برای تغییر دادن فایل PDF یا ویرایش درس‌ها وجود داشته باشد.
+- وظیفه رابط کاربری فقط نمایش کتاب ۱ و کتاب ۲، نمایش منوی درس‌های تعریف‌شده (درس ۱ تا N)، و پرش به صفحه مربوطه است.

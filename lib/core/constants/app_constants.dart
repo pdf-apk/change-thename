@@ -7,16 +7,15 @@
 class AppConstants {
   AppConstants._();
 
-  // Asset Paths
+  // Asset Paths (Bundled offline PDFs & lessons manifest)
   static const String lessonsJsonPath = 'assets/data/lessons.json';
   static const String defaultBook1Path = 'assets/pdfs/book1.pdf';
   static const String defaultBook2Path = 'assets/pdfs/book2.pdf';
 
-  // SharedPreferences Storage Keys (Phase 1 & Phase 2)
+  // SharedPreferences Storage Keys
   static const String prefLastLessonId = 'last_lesson_id';
   static const String prefLastBookPath = 'last_book_path';
   static const String prefLastPageNumber = 'last_page_number';
-  static const String prefLessonOverridesJson = 'lesson_builder_overrides_json';
   static const String prefBookmarksJson = 'user_bookmarks_json';
   static const String prefReadingThemeMode = 'reading_theme_mode';
 

@@ -37,3 +37,7 @@
 │ [2026-11-08T14:10:27Z] [PERSIST ] ACTION: GitHubAutoSync.Push
 │ REASON   : "Purify codebase: clean neutral 2-book structure, remove in-app lesson/PDF editing, pure build-time offline app"
 └──────────────────────────────────────────────────────────────────────────
+┌──────────────────────────────────────────────────────────────────────────
+│ [2026-11-08T14:10:49Z] [PERSIST ] ACTION: GitHubAutoSync.Push
+│ REASON   : "Remove lesson_builder_service from git repository"
+└──────────────────────────────────────────────────────────────────────────

@@ -1,61 +1,52 @@
-# Multi-Agent Architectural Audit & Change Log (`docs/AGENT_AUDIT_LOG.md`)
+# گزارش نظارت معماری و تاریخچه کامل سورس (`docs/AGENT_AUDIT_LOG.md`)
 
-> **CRITICAL NOTICE FOR ALL AI AGENTS & TEAMMATES:**
-> Every architectural change, file creation, model update, and controller expansion MUST be recorded in `docs/AGENT_AUDIT_LOG.md`, `docs/latest_changes.json`, AND in runtime `AppLogger` calls with an explicit `reason: "..."` string.
-
----
-
-## Folder Boundary Lock (Strictly Enforced)
-
-1. **Data, Core & Logic Agent Scope (LOCKED TO BACKEND/ARCH AGENT):**
-   - `lib/core/` (`app_constants.dart`, `logging/app_logger.dart`)
-   - `lib/data/` (`models/lesson_model.dart`, `models/bookmark_model.dart`, `repositories/lesson_repository.dart`, `services/user_progress_service.dart`, `services/bookmark_service.dart`)
-   - `lib/logic/` (`controllers/pdf_reader_controller.dart`, `controllers/theme_controller.dart`)
-   - `assets/` (`data/lessons.json`, `pdfs/book1.pdf`, `pdfs/book2.pdf`)
-2. **Presentation / UI Agent Scope (LOCKED TO UI TEAMMATE AGENT):**
-   - `lib/presentation/` (`stub_screen.dart` and future UI screens/widgets)
-   - **Rule:** UI agents MUST NEVER modify `lib/core/`, `lib/data/`, or `lib/logic/`. They must only consume providers (`PdfReaderController`, `BookmarkService`, `ThemeController`) and pass an explicit `reason` string to every method call.
-3. **Informational, Explanatory & Audit Scope (DEDICATED `docs/` FOLDER FOR TELEGRAM BOT):**
-   - `docs/TELEGRAM_BOT_FEED.md` (Human-readable Persian change feed for Telegram notifications)
-   - `docs/latest_changes.json` (Machine-readable JSON payload polled every 10 minutes by the Telegram bot)
-   - `docs/AGENT_AUDIT_LOG.md` (This chronological architectural audit log)
-   - `docs/UI_TEAMMATE_HANDOFF.md` (Complete explanatory guide & UX requirements for the UI teammate)
-   - `docs/README.md` (Full project documentation, build commands, and Git remote instructions)
-   - `docs/system_audit_trail.log` (Append-only structured audit log blocks)
+> **قانون نظارتی پروژه (Multi-Agent Supervision Rule):**
+> تمام تغییرات معماری، وضعیت فایل‌های سورس و تصمیمات فنی باید در این فایل (`docs/AGENT_AUDIT_LOG.md`)، در فایل لاگ زنجیره‌ای (`docs/system_audit_trail.log`) و در فراخوانی‌های `AppLogger` با ذکر صریح `reason: "..."` ثبت شوند تا همکار پروژه و بات تلگرام دید کاملی به وضعیت لحظه‌ای سورس داشته باشند.
 
 ---
 
-## Chronological Agent Change Trail
+## ۱. مرزبندی قفل‌شده پوشه‌ها بر اساس سورس کنونی
 
-### [2026-11-08T14:15:00Z] — PHASE 3: Source Code Cleanup & Purification (Pure Build-Time Offline App)
-- **Agent Role:** Principal Flutter & Systems Software Architect
-- **EventType:** `PERSIST` / `LOAD`
-- **Action:** Stripped out in-app lesson calibration/editing features, removed mock course names (ریاضی و فیزیک), and established a pure offline reader architecture where PDFs and lessons are configured before build.
-- **Reason:** `"User requested a clean, pure codebase without placeholder textbook names and strictly without any in-app settings to modify PDFs or lessons. PDFs and lesson boundaries are defined once at build-time in assets/data/lessons.json."`
-- **Detailed File Audit Trail:**
-  1. **`lib/data/services/lesson_builder_service.dart` (DELETED)**
-     - **Reason:** `"Removed runtime lesson editor service to ensure lessons cannot be altered from inside the running app."`
-  2. **`lib/core/constants/app_constants.dart` (CLEANED)**
-     - **Reason:** `"Removed prefLessonOverridesJson key; only persistent bookmarks and theme mode remain."`
-  3. **`assets/data/lessons.json` (CLEANED)**
-     - **Reason:** `"Replaced placeholder 10th grade math/physics titles with clean neutral curriculum model: کتاب ۱ (درس ۱، درس ۲) and کتاب ۲ (درس ۱، درس ۲)."`
-  4. **`lib/presentation/stub_screen.dart` (CLEANED)**
-     - **Reason:** `"Removed LessonPageBuilderModal, removed floating action button, and streamlined drawer to dynamic lesson list for active book."`
-  5. **`lib/main.dart` (CLEANED)**
-     - **Reason:** `"Removed LessonBuilderService from MultiProvider; directly initialized PdfReaderController with bundled lessons manifest."`
+1. **بخش هسته، داده و منطق (قفل‌شده — بدون حق تغییر توسط تیم UI):**
+   - `lib/core/constants/app_constants.dart` — مسیرهای ثابت `assets/data/lessons.json`، `assets/pdfs/book1.pdf`، `assets/pdfs/book2.pdf`، کلیدهای `SharedPreferences` و محدوده زوم (`1.0x` تا `3.0x`).
+   - `lib/core/logging/app_logger.dart` — موتور ثبت لاگ ساخت‌یافته با `logCountNotifier` و خروجی جدولی کنسول.
+   - `lib/data/models/lesson_model.dart` — مدل درس شامل `id`، `title`، `bookPath`، `pageNumber` (شروع)، `endPage` (پایان) و `subject` (نام کتاب).
+   - `lib/data/models/bookmark_model.dart` — مدل نشان‌گذاری صفحات شامل `id`، `bookPath`، `pageNumber`، `title`، `lessonId` و `createdAt`.
+   - `lib/data/repositories/lesson_repository.dart` — خواندن و اعتبارسنجی لیست درس‌ها از `assets/data/lessons.json` در زمان اجرای برنامه (فقط خواندنی).
+   - `lib/data/services/user_progress_service.dart` — ذخیره و بازیابی آخرین کتاب، آخرین درس و آخرین صفحه مطالعه‌شده کاربر.
+   - `lib/data/services/bookmark_service.dart` — مدیریت افزودن، حذف و لیست کردن صفحات نشان‌شده در هر دو کتاب PDF.
+   - `lib/logic/controllers/pdf_reader_controller.dart` — کنترلر اصلی مدیریت PDF، تعویض بین کتاب ۱ و کتاب ۲، پرش به درس، بزرگ‌نمایی/کوچک‌نمایی و جستجو در متن PDF.
+   - `lib/logic/controllers/theme_controller.dart` — مدیریت تم مطالعه (روشن `light`، تاریک `dark`، سپیا `sepia`).
+   - `assets/data/lessons.json` و `assets/pdfs/book1.pdf`, `book2.pdf` — فایل‌های PDF و لیست درس‌ها که صرفاً قبل از بیلد تنظیم می‌شوند.
+
+2. **بخش رابط کاربری (مخصوص همکار UI — `lib/presentation/`):**
+   - `lib/presentation/stub_screen.dart` و سایر صفحات گرافیکی آینده.
+   - **قانون مهم:** در داخل رابط کاربری و تنظیمات برنامه، هیچ گزینه‌ای برای تغییر فایل PDF یا ویرایش درس‌ها وجود ندارد. درس‌ها و PDFها در زمان بیلد مشخص و قفل می‌شوند.
+
+3. **پوشه اختصاصی اطلاعات، توضیحات و نظارت بات تلگرام (`docs/`):**
+   - `docs/TELEGRAM_BOT_FEED.md` — خلاصه وضعیت سورس و آخرین تغییرات به زبان فارسی برای بات تلگرام.
+   - `docs/latest_changes.json` — خروجی JSON ساختاریافته برای بررسی ۱۰ دقیقه‌ای بات تلگرام.
+   - `docs/UI_TEAMMATE_HANDOFF.md` — راهنمای فنی کامل سورس کنونی برای همکار بخش UI.
+   - `docs/AGENT_AUDIT_LOG.md` — این فایل (گزارش نظارتی و فهرست کامل فایل‌های سورس).
+   - `docs/README.md` — راهنمای ساختار پروژه، نحوه تنظیم درس‌ها قبل از بیلد و دستورات ساخت `APK` و `EXE`.
+   - `docs/system_audit_trail.log` — لاگ زنجیره‌ای تمام رخدادها و سینک‌های گیت‌هاب.
 
 ---
 
-### [2026-11-07T18:42:00Z] — PHASE 2.5: Dedicated `docs/` Folder for 10-Minute Telegram Bot Monitoring
-- **Agent Role:** Principal Flutter & Systems Software Architect
-- **EventType:** `PERSIST`
-- **Action:** Consolidated all informational, explanatory, handoff, and audit log files into `/docs/`.
-- **Reason:** `"User configured a Telegram bot that checks for project updates every 10 minutes; centralized all documentation, explanations, handoff guides, and structured change feeds into the dedicated docs/ folder."`
+## ۲. تاریخچه زمانی تغییرات (Chronological Audit Trail)
 
----
+### [2026-11-08T14:22:00Z] — بازگردانی لاگ نظارتی و همگام‌سازی کامل مستندات با سورس کنونی
+- **Action:** `DocsFolder.RestoredAndSyncedWithCurrentSource`
+- **Reason:** `"Restored docs/system_audit_trail.log and updated all documentation in docs/ (UI_TEAMMATE_HANDOFF.md, README.md, AGENT_AUDIT_LOG.md, TELEGRAM_BOT_FEED.md, latest_changes.json) to accurately document the current clean source code for the UI teammate."`
 
-### [2026-11-07T17:14:00Z] — PHASE 1: Foundational Architecture & Core Logging Engine
-- **Agent Role:** Principal Flutter & Systems Software Architect
-- **Commit:** `27b26d6`
-- **EventType:** `LOAD` / `PERSIST`
-- **Action:** Created foundational offline PDF reader architecture for Android APK & Windows Desktop EXE.
+### [2026-11-08T14:15:00Z] — خالص‌سازی کامل سورس‌کد و حذف ویرایشگر درون‌برنامه‌ای (Commit `afcf7e5`)
+- **Action:** `SourceCode.CleanedAndPurified`
+- **Reason:** `"Removed placeholder textbook titles, deleted LessonBuilderService and in-app page calibration modal, and locked the architecture so the 2 PDFs and lessons.json are configured strictly at build-time."`
+
+### [2026-11-07T18:42:00Z] — تجمیع فایل‌های اطلاعاتی و توضیحاتی در پوشه `docs/` (Commit `e681d46`)
+- **Action:** `DocsFolder.CentralizedForTelegramBot`
+- **Reason:** `"Moved all informational, explanatory, handoff, and audit log files into the dedicated docs/ folder for 10-minute Telegram bot monitoring."`
+
+### [2026-11-07T17:14:00Z] — پیاده‌سازی معماری پایه و موتور لاگینگ (Commit `27b26d6`)
+- **Action:** `Architecture.Bootstrap`
+- **Reason:** `"Created foundational offline PDF reader architecture for Android APK & Windows Desktop EXE with strict folder isolation and structured AppLogger."`

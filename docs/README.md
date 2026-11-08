@@ -1,100 +1,109 @@
 # Offline Cross-Platform Flutter PDF Reader (`docs/README.md`)
 
-A modular, offline-first educational PDF reader built for **Android (APK)** and **Windows Desktop (EXE)**. Designed for multi-agent collaboration with strict folder boundary isolation, structured reason-based action logging (`AppLogger`), and a centralized `docs/` directory for automated 10-minute Telegram bot notifications.
+برنامه کتاب‌خوان و جزوه‌خوان آفلاین کراس‌پلتفرم برای **اندروید (APK)** و **ویندوز دسکتاپ (EXE)** با معماری ماژولار، تفکیک کامل لایه‌های بک‌اند و UI، سیستم نظارت لاگ (`AppLogger`) و پوشه اختصاصی `docs/` برای اطلاع‌رسانی خودکار بات تلگرام.
 
 ---
 
-## 1. Architectural Boundaries & Multi-Agent Rules
+## ۱. نحوه کارکرد و آماده‌سازی قبل از بیلد (Build-Time Configuration)
 
-- **Backend / Core / Data / Logic Scope (`lib/core/`, `lib/data/`, `lib/logic/`, `assets/`):**
-  Managed exclusively by the Core/Architecture Agent.
-- **UI / Presentation Scope (`lib/presentation/`):**
-  Managed by the UI/Presentation Teammate Agent. UI widgets consume `PdfReaderController`, `LessonBuilderService`, `BookmarkService`, and `ThemeController` via `Provider` without modifying any files outside `lib/presentation/`.
-- **Informational, Explanatory & Bot Monitoring Scope (`docs/`):**
-  All project documentation, architectural explanations, UI handoff guides, audit logs, and Telegram bot feeds reside inside `docs/` so the Telegram bot can monitor changes every 10 minutes from a single dedicated folder.
+در این پروژه، **تغییر دادن فایل‌های PDF یا ویرایش درس‌ها از داخل تنظیمات خود برنامه غیرفعال است** تا کاربر نهایی نتواند ساختار درس‌ها را دستکاری کند. روند آماده‌سازی و بیلد گرفتن به این شکل است:
+
+1. **قرار دادن ۲ فایل PDF:**
+   دو فایل PDF مورد نظر خود را با نام‌های `book1.pdf` و `book2.pdf` در مسیر `assets/pdfs/` قرار دهید.
+2. **مشخص کردن درس‌ها و صفحات در `assets/data/lessons.json`:**
+   در فایل `assets/data/lessons.json`، عنوان هر کتاب (`subject`)، عنوان هر درس (`title`)، فایل کتاب (`book_path`) و شماره صفحه شروع (`page_number`) و پایان (`end_page`) را مشخص کنید:
+   ```json
+   [
+     {
+       "id": "book1_lesson_01",
+       "title": "درس ۱",
+       "book_path": "assets/pdfs/book1.pdf",
+       "page_number": 1,
+       "end_page": 10,
+       "subject": "کتاب ۱"
+     },
+     {
+       "id": "book2_lesson_01",
+       "title": "درس ۱",
+       "book_path": "assets/pdfs/book2.pdf",
+       "page_number": 1,
+       "end_page": 15,
+       "subject": "کتاب ۲"
+     }
+   ]
+   ```
+3. **گرفتن خروجی نهایی (APK / EXE):**
+   پس از تنظیم فایل بالا، خروجی اندروید یا ویندوز گرفته می‌شود.
 
 ---
 
-## 2. Repository Structure
+## ۲. ساختار دقیق فایل‌های سورس کنونی (Repository Structure)
 
 ```text
-├── docs/                                # پوشه اختصاصی اطلاعات، توضیحات و گزارش بات تلگرام
-│   ├── TELEGRAM_BOT_FEED.md             # خلاصه تغییرات به زبان فارسی (آماده ارسال در تلگرام)
+├── docs/                                # پوشه اختصاصی اطلاعات، توضیحات همکار و بات تلگرام
+│   ├── TELEGRAM_BOT_FEED.md             # خلاصه وضعیت سورس و آخرین تغییرات (مخصوص تلگرام)
 │   ├── latest_changes.json              # خروجی JSON ساختاریافته برای رصد ۱۰ دقیقه‌ای بات تلگرام
-│   ├── AGENT_AUDIT_LOG.md               # تاریخچه کامل تغییرات معماری و ایجنت‌ها با ذکر دلیل
-│   ├── UI_TEAMMATE_HANDOFF.md           # راهنمای فنی و توضیحات اتصال برای تیم UI
-│   ├── README.md                        # مستندات کلی پروژه و نحوه بیلد گرفتن
+│   ├── UI_TEAMMATE_HANDOFF.md           # مستندات کامل فنی سورس کنونی برای همکار بخش UI
+│   ├── AGENT_AUDIT_LOG.md               # گزارش نظارت معماری و فهرست کامل فایل‌های سورس
+│   ├── README.md                        # راهنمای کلی پروژه، تنظیم درس‌ها و دستورات بیلد
 │   └── system_audit_trail.log           # لاگ زنجیره‌ای تمام عملیات‌ها و سینک‌های گیت‌هاب
 ├── lib/
 │   ├── core/
 │   │   ├── constants/
-│   │   │   └── app_constants.dart
+│   │   │   └── app_constants.dart       # مسیرهای ثابت فایل‌ها، کلیدهای ذخیره و محدوده زوم
 │   │   └── logging/
-│   │       └── app_logger.dart
+│   │       └── app_logger.dart          # موتور لاگ نظارتی با الزام پارامتر reason
 │   ├── data/
 │   │   ├── models/
-│   │   │   ├── lesson_model.dart
-│   │   │   └── bookmark_model.dart
+│   │   │   ├── lesson_model.dart        # مدل درس (فقط خواندنی / Immutable)
+│   │   │   └── bookmark_model.dart      # مدل نشان‌گذاری صفحات
 │   │   ├── repositories/
-│   │   │   └── lesson_repository.dart
+│   │   │   └── lesson_repository.dart   # بارگذاری لیست درس‌ها از assets/data/lessons.json
 │   │   └── services/
-│   │       ├── user_progress_service.dart
-│   │       ├── lesson_builder_service.dart
-│   │       └── bookmark_service.dart
+│   │       ├── user_progress_service.dart # ذخیره آخرین صفحه و درس مطالعه‌شده
+│   │       └── bookmark_service.dart    # سرویس افزودن و حذف صفحات نشان‌شده
 │   ├── logic/
 │   │   └── controllers/
-│   │       ├── pdf_reader_controller.dart
-│   │       └── theme_controller.dart
+│   │       ├── pdf_reader_controller.dart # کنترلر اصلی PDF، تعویض کتاب، پرش به درس، زوم و جستجو
+│   │       └── theme_controller.dart    # کنترلر تم مطالعه (روشن، تاریک، سپیا)
 │   ├── presentation/
-│   │   └── stub_screen.dart
-│   └── main.dart
+│   │   └── stub_screen.dart             # صفحه رابط کاربری (مخصوص توسعه توسط همکار UI)
+│   └── main.dart                        # نقطه ورود برنامه و تزریق وابستگی‌ها با MultiProvider
 ├── assets/
 │   ├── data/
-│   │   └── lessons.json
+│   │   └── lessons.json                 # فایل تعریف درس‌ها و شماره صفحات (تنظیم در زمان بیلد)
 │   └── pdfs/
-│       ├── book1.pdf
-│       └── book2.pdf
-└── pubspec.yaml
+│       ├── book1.pdf                    # فایل PDF کتاب اول
+│       └── book2.pdf                    # فایل PDF کتاب دوم
+└── pubspec.yaml                         # تنظیمات پکیج‌های فلاتر و تعریف فایل‌های assets
 ```
 
 ---
 
-## 3. Flutter Platform Bootstrap (Android + Windows Desktop)
-
-If cloning on a fresh machine where `android/` and `windows/` native runner folders have not yet been generated:
+## ۳. دستورات اجرا و بیلد (Android APK + Windows EXE)
 
 ```bash
-# Enable Windows Desktop support
+# فعال‌سازی پشتیبانی از ویندوز دسکتاپ
 flutter config --enable-windows-desktop
 
-# Generate Android and Windows platform runners without overwriting existing lib/ or pubspec.yaml
+# ساخت پوشه‌های اجرایی پلتفرم در صورت کلون روی سیستم جدید (بدون تغییر در کدهای lib/)
 flutter create --platforms=android,windows .
 
-# Fetch dependencies and run static analysis
+# دریافت پکیج‌ها و بررسی صحت سورس
 flutter pub get
 flutter analyze
 
-# Run on Windows Desktop or build Android APK
+# اجرا روی ویندوز یا گرفتن خروجی APK اندروید
 flutter run -d windows
 flutter build apk --release
 ```
 
 ---
 
-## 4. Dynamic Git Remote Update (When Organization or Repository is Renamed)
-
-Because `pdf-apk` (Organization) and `change-thename` (Repository) are temporary names and will be renamed in the future, team members and AI agents can dynamically update their local repository remote URL **without breaking local branches or upstream tracking**:
+## ۴. بروزرسانی آدرس گیت در صورت تغییر نام سازمان یا ریپازیتوری
 
 ```bash
-# 1. Inspect current remote URL
-git remote -v
-
-# 2. Update origin to the new Organization and Repository name
 git remote set-url origin https://github.com/<NEW_ORG_NAME>/<NEW_REPO_NAME>.git
-
-# 3. Verify the updated URL
 git remote -v
-
-# 4. Fetch latest refs and prune stale remote references safely
 git fetch origin --prune
 ```

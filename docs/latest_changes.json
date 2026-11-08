@@ -3,41 +3,15 @@
   "branch": "main",
   "monitored_folder": "docs/",
   "check_interval_minutes": 10,
-  "last_updated_utc": "2026-11-08T14:22:00Z",
-  "phase": "Phase 3 — Clean Source Code & Complete Teammate Documentation",
-  "latest_action": "DocsFolder.RestoredAndSyncedWithCurrentSource",
-  "reason": "Restored docs/system_audit_trail.log and updated all informational and explanatory files in docs/ to 100% reflect the current clean Flutter source code for the UI teammate.",
-  "summary_fa": "فایل لاگ نظارتی docs/system_audit_trail.log بازگردانی شد و تمامی فایل‌های اطلاعاتی و راهنمای همکار (UI_TEAMMATE_HANDOFF.md، README.md، AGENT_AUDIT_LOG.md) دقیقاً بر اساس سورس خالص کنونی (۲ کتاب PDF، درس‌های ثابت در زمان بیلد و بدون ویرایشگر درون‌برنامه‌ای) بروزرسانی شدند.",
-  "telegram_ready_message_fa": "🔔 گزارش نظارتی پروژه (PDF Reader)\n📂 پوشه رصدشده: docs/\n🕒 زمان: 2026-11-08 14:22 UTC\n✅ وضعیت سورس کنونی:\n• ۲ فایل PDF آفلاین (book1.pdf و book2.pdf) و لیست درس‌های ثابت در زمان بیلد (assets/data/lessons.json)\n• حذف کامل ویرایشگر درون‌برنامه‌ای و عناوین اضافی\n• بازگردانی کامل docs/system_audit_trail.log و بروزرسانی دقیق راهنمای فنی همکار در docs/UI_TEAMMATE_HANDOFF.md بر اساس سورس فعلی\n🎨 آماده توسعه UI توسط همکار در پوشه lib/presentation/",
+  "last_updated_utc": "2026-11-08T14:38:00Z",
+  "phase": "Complete Project & Dedicated UI Explanations",
+  "latest_action": "DocsFolder.ProjectAndUiExplanationsCompleted",
+  "reason": "Created comprehensive explanations of all project layers in docs/PROJECT_EXPLANATION.md and a dedicated UI explanation file in docs/UI_EXPLANATION.md based on the current clean source code.",
+  "summary_fa": "توضیحات کامل همه بخش‌های پروژه در فایل docs/PROJECT_EXPLANATION.md و توضیحات کامل و اختصاصی بخش رابط کاربری (UI) در فایل مجزای docs/UI_EXPLANATION.md بر اساس سورس کنونی نوشته و در گیت‌هاب ثبت شد.",
   "files_in_docs_folder": [
-    "docs/TELEGRAM_BOT_FEED.md",
-    "docs/latest_changes.json",
-    "docs/UI_TEAMMATE_HANDOFF.md",
+    "docs/PROJECT_EXPLANATION.md",
+    "docs/UI_EXPLANATION.md",
     "docs/AGENT_AUDIT_LOG.md",
-    "docs/README.md",
-    "docs/system_audit_trail.log"
-  ],
-  "current_source_files": [
-    "pubspec.yaml",
-    "assets/data/lessons.json",
-    "assets/pdfs/book1.pdf",
-    "assets/pdfs/book2.pdf",
-    "lib/core/constants/app_constants.dart",
-    "lib/core/logging/app_logger.dart",
-    "lib/data/models/lesson_model.dart",
-    "lib/data/models/bookmark_model.dart",
-    "lib/data/repositories/lesson_repository.dart",
-    "lib/data/services/user_progress_service.dart",
-    "lib/data/services/bookmark_service.dart",
-    "lib/logic/controllers/pdf_reader_controller.dart",
-    "lib/logic/controllers/theme_controller.dart",
-    "lib/presentation/stub_screen.dart",
-    "lib/main.dart"
-  ],
-  "architecture_status": {
-    "core_data_logic_scope": "CLEAN_LOCKED_AND_VERIFIED",
-    "presentation_ui_scope": "READY_FOR_UI_TEAMMATE",
-    "in_app_lesson_or_pdf_editing": "STRICTLY_DISABLED",
-    "audit_trail_log": "ACTIVE_IN_DOCS_FOLDER"
-  }
+    "docs/latest_changes.json"
+  ]
 }

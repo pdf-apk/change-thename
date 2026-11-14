@@ -68,6 +68,26 @@ class ThemeController extends ChangeNotifier {
     }
   }
 
+  /// Ready-to-use ColorFilter for wrapping `SfPdfViewer.asset` in UI screens.
+  ColorFilter get pdfReadingColorFilter {
+    switch (_themeMode) {
+      case ReadingThemeMode.light:
+        return const ColorFilter.mode(Colors.transparent, BlendMode.dst);
+      case ReadingThemeMode.sepia:
+        return const ColorFilter.mode(
+          Color(0x28D4A359),
+          BlendMode.multiply,
+        );
+      case ReadingThemeMode.dark:
+        return const ColorFilter.matrix(<double>[
+          -1,  0,  0, 0, 255,
+           0, -1,  0, 0, 255,
+           0,  0, -1, 0, 255,
+           0,  0,  0, 1,   0,
+        ]);
+    }
+  }
+
   ThemeData get materialThemeData {
     switch (_themeMode) {
       case ReadingThemeMode.light:
@@ -149,6 +169,7 @@ class ThemeController extends ChangeNotifier {
     ReadingThemeMode mode, {
     required String reason,
   }) async {
+    if (_themeMode == mode) return;
     final ReadingThemeMode previous = _themeMode;
     _themeMode = mode;
     notifyListeners();

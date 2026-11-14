@@ -34,15 +34,26 @@ class LessonModel {
     final String? subject = json['subject'] as String?;
 
     if (id == null || id.trim().isEmpty) {
-      throw const FormatException('LessonModel.fromJson: Missing or empty "id" field.');
+      throw const FormatException(
+        'LessonModel.fromJson: Missing or empty "id" field.',
+      );
     }
     if (title == null || title.trim().isEmpty) {
-      throw FormatException('LessonModel.fromJson: Missing or empty "title" for lesson "$id".');
+      throw FormatException(
+        'LessonModel.fromJson: Missing or empty "title" for lesson "$id".',
+      );
     }
     if (bookPath == null || bookPath.trim().isEmpty) {
-      throw FormatException('LessonModel.fromJson: Missing or empty "book_path" for lesson "$id".');
+      throw FormatException(
+        'LessonModel.fromJson: Missing or empty "book_path" for lesson "$id".',
+      );
     }
-    if (rawPageNumber is! int || rawPageNumber < 1) {
+
+    final int? parsedPageNumber = rawPageNumber is int
+        ? rawPageNumber
+        : (rawPageNumber is num ? rawPageNumber.toInt() : null);
+
+    if (parsedPageNumber == null || parsedPageNumber < 1) {
       throw FormatException(
         'LessonModel.fromJson: Invalid "page_number" ($rawPageNumber) for lesson "$id". Must be an integer >= 1.',
       );
@@ -50,23 +61,28 @@ class LessonModel {
 
     int? parsedEndPage;
     if (rawEndPage != null) {
-      if (rawEndPage is! int || rawEndPage < rawPageNumber) {
+      final int? candidateEndPage = rawEndPage is int
+          ? rawEndPage
+          : (rawEndPage is num ? rawEndPage.toInt() : null);
+      if (candidateEndPage == null || candidateEndPage < parsedPageNumber) {
         throw FormatException(
-          'LessonModel.fromJson: Invalid "end_page" ($rawEndPage) for lesson "$id". Must be null or an integer >= page_number ($rawPageNumber).',
+          'LessonModel.fromJson: Invalid "end_page" ($rawEndPage) for lesson "$id". Must be null or an integer >= page_number ($parsedPageNumber).',
         );
       }
-      parsedEndPage = rawEndPage;
+      parsedEndPage = candidateEndPage;
     }
 
     if (subject == null || subject.trim().isEmpty) {
-      throw FormatException('LessonModel.fromJson: Missing or empty "subject" for lesson "$id".');
+      throw FormatException(
+        'LessonModel.fromJson: Missing or empty "subject" for lesson "$id".',
+      );
     }
 
     return LessonModel(
       id: id.trim(),
       title: title.trim(),
       bookPath: bookPath.trim(),
-      pageNumber: rawPageNumber,
+      pageNumber: parsedPageNumber,
       endPage: parsedEndPage,
       subject: subject.trim(),
     );
@@ -100,6 +116,12 @@ class LessonModel {
       endPage: clearEndPage ? null : (endPage ?? this.endPage),
       subject: subject ?? this.subject,
     );
+  }
+
+  bool containsPage(int page) {
+    if (page < pageNumber) return false;
+    if (endPage != null && page > endPage!) return false;
+    return true;
   }
 
   String get pageRangeLabel =>

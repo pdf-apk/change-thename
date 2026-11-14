@@ -1,85 +1,181 @@
-# توضیحات کامل و اختصاصی بخش UI — رابط کاربری (`docs/UI_EXPLANATION.md`)
+# توضیحات کامل و اختصاصی بخش UI — راهنمای پیاده‌سازی رابط کاربری (`docs/UI_EXPLANATION.md`)
 
-این فایل **منحصراً مربوط به توضیحات بخش UI (رابط کاربری)** پروژه است تا رفیق/همکار شما که روی ظاهر و صفحات برنامه کار می‌کند، هم **کدهای UI فعلی** را کامل بشناسد و هم **نحوه طراحی و اتصال بخش‌های گرافیکی جدید** را دقیق بداند.
-
----
-
-## ۱. قوانین طلایی بخش UI که باید رعایت شوند
-
-1. **محدوده فایل‌های UI (`lib/presentation/`):**
-   - تمام فایل‌های مربوط به رابط کاربری، صفحات، ویجت‌ها و کامپوننت‌های ظاهری فقط در پوشهٔ **`lib/presentation/`** قرار دارند (در حال حاضر فایل `lib/presentation/stub_screen.dart`).
-   - کدهای داخل `lib/core/`، `lib/data/` و `lib/logic/` نباید توسط بخش UI تغییر داده شوند؛ بخش UI فقط مصرف‌کنندهٔ کنترلرها و مدل‌ها از طریق `Provider` است.
-2. **ممنوعیت تنظیمات تغییر PDF یا ویرایش درس‌ها در UI:**
-   - همان‌طور که در منطق پروژه مشخص شده، ۲ فایل PDF و لیست درس‌ها قبل از بیلد بسته می‌شوند.
-   - بنابراین در طراحی UI **نباید هیچ دکمه، فرم، مودال یا صفحه تنظیماتی برای تغییر فایل PDF، افزودن درس جدید یا تغییر شماره صفحات درس‌ها وجود داشته باشد**.
-3. **ارسال پارامتر `reason` هنگام صدا زدن متدها:**
-   - هر متدی که از کنترلرها در کد UI صدا زده می‌شود (مثل انتخاب درس، تغییر کتاب، زوم، جستجو یا نشان‌گذاری)، یک آرگومان الزامی `reason: '...'` می‌گیرد تا در لاگ نظارتی سیستم مشخص باشد کاربر روی کدام دکمه کلیک کرده است.
+این فایل **منحصراً مربوط به توضیحات بخش UI (رابط کاربری)** پروژه است تا رفیق/همکار شما که مسئول طراحی و کدنویسی ظاهر برنامه در پوشهٔ `lib/presentation/` است، تمام قوانین، متدها، کنترلرها و نحوه اتصال ویجت‌های گرافیکی به هستهٔ آمادهٔ برنامه را دقیق و یک‌جا در اختیار داشته باشد.
 
 ---
 
-## ۲. کالبدشکافی کامل UI فعلی در سورس (`lib/presentation/stub_screen.dart`)
+## ۱. وضعیت فعلی پوشهٔ UI (`lib/presentation/stub_screen.dart`)
 
-در حال حاضر، فایل `lib/presentation/stub_screen.dart` یک رابط کاربری تمیز و کامل پیاده‌سازی کرده است که از بخش‌های زیر تشکیل شده است:
+- **پاک‌سازی کامل UIهای قبلی:**
+  تمامی صفحات و ویجت‌های از پیش ساخته‌شدهٔ قبلی از داخل `lib/presentation/stub_screen.dart` **به‌طور کامل پاک شدند** تا دست همکار UI برای طراحی صفر تا صد رابط کاربری باز باشد و هیچ کد اضافه‌ای دست‌وپاگیر نباشد.
+- **نقطه شروع تمیز (`StubScreen`):**
+  در حال حاضر فایل `lib/presentation/stub_screen.dart` فقط یک `StatelessWidget` خالص به نام `StubScreen` دارد که در `lib/main.dart` به عنوان `home: const StubScreen()` معرفی شده است:
+  ```dart
+  import 'package:flutter/material.dart';
 
-### بخش ۱: نوار بالایی برنامه (`AppBar`)
-در بالای صفحه (`Scaffold.appBar`)، ابزارهای اصلی کنترل مطالعه قرار دارند:
-- **دکمه دوحالته انتخاب کتاب (`SegmentedButton<String>`):**
-  - دو گزینه دارد: **«کتاب ۱»** (`AppConstants.defaultBook1Path`) و **«کتاب ۲»** (`AppConstants.defaultBook2Path`).
-  - با کلیک کاربر روی هر کتاب، متد `pdfController.switchBook(targetBook, reason: ...)` فراخوانی می‌شود و بلافاصله فایل PDF و لیست درس‌های آن کتاب بارگذاری می‌گردد.
-- **عنوان درس و بازه صفحات فعال:**
-  - در کنار دکمه انتخاب کتاب، نام کتاب و درس فعلی به همراه بازه صفحات آن نمایش داده می‌شود:
-    `${activeLesson.subject}: ${activeLesson.title} (${activeLesson.pageRangeLabel})`
-- **اکشن‌های سمت چپ نوار بالا (`actions`):**
-  1. **آیکون جستجو (`Icons.search`):** دیالوگ جستجو در متن PDF (`_openSearchDialog`) را باز می‌کند.
-  2. **دکمه کوچک‌نمایی (`Icons.zoom_out`):** متد `pdfController.zoomOut` را صدا می‌زند.
-  3. **نمایشگر درصد زوم (`TextButton`):** درصد بزرگ‌نمایی فعلی (مثلاً `100%` یا `125%`) را نشان می‌دهد و با کلیک روی آن، متد `pdfController.resetZoom` زوم را به ۱۰۰٪ برمی‌گرداند.
-  4. **دکمه بزرگ‌نمایی (`Icons.zoom_in`):** متد `pdfController.zoomIn` را صدا می‌زند.
-  5. **دکمه نشان‌گذاری صفحه فعلی (`Icons.bookmark` / `Icons.bookmark_border`):**
-     بررسی می‌کند آیا صفحه فعلی نشان شده است یا خیر (`isCurrentPageBookmarked`). اگر نشان شده باشد به رنگ طلایی/کهربایی درمی‌آید و با کلیک روی آن، متد `bookmarkService.toggleBookmarkForPage` صفحه فعلی را نشان یا از حالت نشان خارج می‌کند.
-  6. **منوی تغییر حالت مطالعه (`PopupMenuButton<ReadingThemeMode>`):**
-     به کاربر اجازه می‌دهد بین ۳ حالت **روشن (`Light`)**، **تاریک (`Dark`)** و **سپیا / محافظ چشم (`Sepia`)** انتخاب کند و متد `themeController.setThemeMode` را صدا می‌زند.
+  class StubScreen extends StatelessWidget {
+    const StubScreen({super.key});
 
----
-
-### بخش ۲: منوی کشویی کناری (`_ReaderNavigationDrawer`)
-وقتی کاربر منوی کشویی (`Drawer`) را باز می‌کند، یک `DefaultTabController` با ۲ تب نمایش داده می‌شود:
-1. **تب اول — «درس‌ها» (`Icons.list_alt`):**
-   - درس‌های مربوط به کتاب فعلی را به صورت داینامیک فیلتر و نمایش می‌دهد:
-     ```dart
-     final List<LessonModel> currentBookLessons = pdfController.lessons
-         .where((LessonModel l) => l.bookPath == pdfController.loadedBookPath)
-         .toList();
-     ```
-   - هر درس در یک `ListTile` نمایش داده می‌شود که شامل عنوان درس (`lesson.title`)، بازه صفحات (`lesson.pageRangeLabel`) و وضعیت انتخاب‌شده (`selected: isSelected`) است.
-   - با کلیک روی هر درس، `pdfController.selectLesson(lesson, reason: ...)` اجرا شده، منوی کشویی بسته می‌شود و PDF مستقیماً به صفحه شروع آن درس می‌رود.
-2. **تب دوم — «نشان‌شده‌ها» (`Icons.bookmarks_outlined`):**
-   - لیست تمام صفحاتی که کاربر با دکمه Bookmark ذخیره کرده است (`bookmarkService.bookmarks`) را نشان می‌دهد.
-   - با کلیک روی هر آیتم، برنامه به کتاب و صفحه مربوطه پرش می‌کند (`switchBook`)، و با زدن آیکون سطل زباله (`Icons.delete_outline`)، آن نشان با `bookmarkService.removeBookmark` حذف می‌شود.
+    @override
+    Widget build(BuildContext context) {
+      return const Scaffold(
+        body: SizedBox.shrink(),
+      );
+    }
+  }
+  ```
+- همکار شما می‌تواند مستقیماً داخل `StubScreen` کدنویسی کند یا صفحات و ویجت‌های جدید خود را در پوشهٔ `lib/presentation/` بسازد و از `StubScreen` به آن‌ها هدایت کند.
 
 ---
 
-### بخش ۳: نوار وضعیت و جابه‌جایی سریع صفحه (Status & Page Bar)
-در بالای صفحهٔ PDF، یک نوار افقی قرار دارد که:
-- در سمت راست: شماره صفحه فعلی از کل صفحات فایل PDF (`صفحه فعلی: X از Y`) و نام تم مطالعه فعلی را نشان می‌دهد.
-- در سمت چپ: دو دکمه **«صفحه قبل»** و **«صفحه بعد»** قرار دارد که با فراخوانی `pdfController.jumpToPage` یک صفحه به عقب یا جلو می‌روند.
+## ۲. قوانین طلایی که همکار UI باید رعایت کند
+
+1. **مرزبندی پوشه‌ها:**
+   - تمامی کدهای گرافیکی، صفحات (`Screens`) و ویجت‌ها (`Widgets`) فقط در پوشهٔ **`lib/presentation/`** نوشته شوند.
+   - فایل‌های داخل `lib/core/`، `lib/data/` و `lib/logic/` دیباگ‌شده، کامل و قفل‌شده هستند و نیازی به ویرایش آن‌ها نیست. بخش UI فقط از طریق `Provider` به کنترلرها وصل می‌شود.
+2. **ممنوعیت تغییر PDF و درس‌ها در داخل تنظیمات برنامه:**
+   - طبق معماری پروژه، ۲ فایل PDF (`assets/pdfs/book1.pdf` و `assets/pdfs/book2.pdf`) و لیست درس‌ها (`assets/data/lessons.json`) قبل از بیلد بسته می‌شوند.
+   - بنابراین در طراحی UI **نباید هیچ صفحه تنظیمات، فرم یا دکمه‌ای برای آپلود/تغییر فایل PDF یا افزودن/ویرایش درس‌ها و صفحاتشان وجود داشته باشد**.
+3. **پارامتر الزامی `reason` در متدهای کنترلر:**
+   - تمام متدهای تغییر وضعیت در کنترلرها یک آرگومان با نام `reason: '...'` دریافت می‌کنند تا سیستم لاگینگ (`AppLogger`) دلیل هر رویداد را ثبت کند (مثلاً `reason: 'User tapped lesson item'`).
 
 ---
 
-### بخش ۴: نوار نتایج جستجو در متن (Active Search Bar)
-این نوار فقط زمانی ظاهر می‌شود که کاربر عبارتی را جستجو کرده باشد (`pdfController.searchQuery.isNotEmpty`):
-- عبارت جستجوشده و شماره نتیجه فعلی از کل نتایج پیداشده (`نتیجه ۱ از ۴`) را نمایش می‌دهد.
-- دارای دکمه‌های فلش بالا (`prevMatch`) و پایین (`nextMatch`) برای پرش بین کلمات هایلایت‌شده در PDF و دکمه ضربدر (`clearSearch`) برای بستن جستجو است.
+## ۳. نحوه دسترسی به کنترلرها در ویجت‌های UI
 
----
+در فایل `lib/main.dart`، سه سرویس اصلی با `MultiProvider` در ریشه برنامه تزریق شده‌اند. در هر جای `lib/presentation/` می‌توانید به شکل زیر به آن‌ها دسترسی داشته باشید:
 
-### بخش ۵: بوم اصلی نمایش PDF و فیلتر محافظ چشم (`SfPdfViewer.asset`)
-در مرکز صفحه، ویجت اصلی نمایش PDF قرار دارد:
 ```dart
-Expanded(
-  flex: _isLogPanelExpanded ? 3 : 8,
-  child: ColorFiltered(
-    colorFilter: _buildReadingColorFilter(themeController.themeMode),
+final pdfController = context.watch<PdfReaderController>();
+final bookmarkService = context.watch<BookmarkService>();
+final themeController = context.watch<ThemeController>();
+```
+*(نکته: برای صدا زدن متدها داخل `onPressed` دکمه‌ها می‌توانید از `context.read<PdfReaderController>()` استفاده کنید تا ویجت بی‌مورد rebuild نشود).*
+
+---
+
+## ۴. راهنمای کامل پراپرتی‌ها و متدهای آماده برای استفاده در UI
+
+### الف) کنترلر اصلی کتاب‌خوان (`PdfReaderController`)
+
+#### ۱. پراپرتی‌های وضعیت (Getters):
+- `pdfController.isInitialized` (`bool`): آیا بارگذاری اولیه درس‌ها و آخرین صفحه مطالعه تمام شده است؟
+- `pdfController.isLoading` (`bool`): آیا کنترلر در حال بارگذاری است؟
+- `pdfController.errorMessage` (`String?`): در صورت بروز خطا در بارگذاری PDF یا JSON، متن خطا را برمی‌گرداند (در حالت عادی `null` است).
+- `pdfController.loadedBookPath` (`String`): مسیر فایل PDF کتابی که همین الان باز است (`AppConstants.defaultBook1Path` یا `AppConstants.defaultBook2Path`).
+- `pdfController.availableBooks` (`List<String>`): لیست مسیر هر دو کتاب (`['assets/pdfs/book1.pdf', 'assets/pdfs/book2.pdf']`).
+- `pdfController.getBookTitle(bookPath)` (`String`): عنوان فارسی کتاب را برمی‌گرداند (`"کتاب ۱"` یا `"کتاب ۲"`).
+- `pdfController.lessons` (`List<LessonModel>`): کل درس‌های هر دو کتاب.
+- `pdfController.currentBookLessons` (`List<LessonModel>`): **فقط درس‌های مربوط به کتابی که الان باز است** (آماده برای نمایش در لیست درس‌ها یا Drawer).
+- `pdfController.lessonsForBook(bookPath)` (`List<LessonModel>`): لیست درس‌های یک کتاب مشخص.
+- `pdfController.activeLesson` (`LessonModel?`): درسی که کاربر هم‌اکنون در حال مطالعه آن است (با ورق زدن صفحات PDF به صورت خودکار آپدیت می‌شود).
+- `pdfController.currentPage` (`int`): شماره صفحه فعلی PDF.
+- `pdfController.totalPagesCount` (`int`): تعداد کل صفحات فایل PDF فعلی.
+- `pdfController.hasPreviousPage` / `pdfController.hasNextPage` (`bool`): آیا امکان رفتن به صفحه قبل / صفحه بعد وجود دارد؟ (مفید برای فعال/غیرفعال کردن دکمه‌های صفحه قبل و بعد).
+- `pdfController.zoomLevel` (`double`): مقدار زوم فعلی (بین `1.0` تا `3.0`).
+- `pdfController.searchQuery` (`String`): متن جستجوشده فعلی در PDF.
+- `pdfController.isSearchActive` (`bool`): آیا جستجو فعال است؟
+- `pdfController.currentMatchIndex` / `pdfController.totalSearchMatches` (`int`): شماره نتیجه فعلی و کل نتایج پیداشده در جستجو.
+
+#### ۲. متدهای عملیاتی (Actions):
+- **تعویض بین کتاب ۱ و کتاب ۲:**
+  ```dart
+  await pdfController.switchBook(
+    AppConstants.defaultBook1Path, // یا AppConstants.defaultBook2Path
+    reason: 'User switched book from UI',
+  );
+  ```
+- **انتخاب یک درس از لیست درس‌ها:**
+  ```dart
+  await pdfController.selectLesson(
+    lesson,
+    reason: 'User selected lesson ${lesson.id}',
+  );
+  ```
+- **رفتن به صفحه بعد / صفحه قبل / صفحه دلخواه:**
+  ```dart
+  await pdfController.nextPage(reason: 'User tapped next page button');
+  await pdfController.previousPage(reason: 'User tapped previous page button');
+  await pdfController.jumpToPage(12, reason: 'User entered page 12');
+  ```
+- **بزرگ‌نمایی و کوچک‌نمایی (Zoom):**
+  ```dart
+  pdfController.zoomIn(reason: 'User tapped zoom in');
+  pdfController.zoomOut(reason: 'User tapped zoom out');
+  pdfController.resetZoom(reason: 'User reset zoom to 100%');
+  ```
+- **جستجوی متن در داخل PDF:**
+  ```dart
+  pdfController.searchText('عبارت مورد نظر', reason: 'User searched text');
+  pdfController.nextMatch(reason: 'Next search match');
+  pdfController.prevMatch(reason: 'Previous search match');
+  pdfController.clearSearch(reason: 'Clear search');
+  ```
+
+---
+
+### ب) سرویس نشان‌گذاری صفحات (`BookmarkService`)
+
+- `bookmarkService.bookmarks` (`List<BookmarkModel>`): لیست تمام صفحات نشان‌شده.
+- `bookmarkService.bookmarksForBook(bookPath)` (`List<BookmarkModel>`): لیست نشان‌شده‌های یک کتاب خاص.
+- `bookmarkService.isPageBookmarked(bookPath, pageNumber)` (`bool`): بررسی می‌کند آیا صفحه فعلی نشان شده است یا خیر (برای تغییر آیکون توپر/توخالی Bookmark).
+- **افزودن یا حذف نشان صفحه فعلی (Toggle):**
+  ```dart
+  await bookmarkService.toggleBookmarkForPage(
+    bookPath: pdfController.loadedBookPath,
+    pageNumber: pdfController.currentPage,
+    lessonId: pdfController.activeLesson?.id,
+    defaultTitle: '${pdfController.getBookTitle(pdfController.loadedBookPath)} - صفحه ${pdfController.currentPage}',
+    reason: 'User toggled bookmark button',
+  );
+  ```
+- **حذف یک نشان خاص:**
+  ```dart
+  await bookmarkService.removeBookmark(bookmark.id, reason: 'User deleted bookmark');
+  ```
+
+---
+
+### ج) کنترلر تم و فیلتر محافظ چشم (`ThemeController`)
+
+- `themeController.themeMode` (`ReadingThemeMode`): حالت فعلی (`ReadingThemeMode.light`، `ReadingThemeMode.dark`، `ReadingThemeMode.sepia`).
+- `themeController.themeLabelPersian` (`String`): نام فارسی حالت فعلی (`"روشن"`، `"تاریک (شب)"`، `"سپیا (محافظ چشم)"`).
+- `themeController.pdfReadingColorFilter` (`ColorFilter`): **فیلتر رنگی آماده برای اعمال روی ویجت PDF** (در حالت روشن شفاف است، در حالت سپیا رنگ گرم کاغذی می‌دهد و در حالت تاریک رنگ صفحه PDF را معکوس و شبانه می‌کند).
+- **تغییر حالت مطالعه:**
+  ```dart
+  await themeController.setThemeMode(
+    ReadingThemeMode.sepia,
+    reason: 'User selected sepia reading mode',
+  );
+  ```
+- **چرخش ترتیبی بین ۳ حالت با یک دکمه:**
+  ```dart
+  await themeController.cycleThemeMode(
+    reason: 'User tapped theme cycle button',
+  );
+  ```
+
+---
+
+## ۵. نمونه کد استاندارد اتصال ویجت PDF (`SfPdfViewer.asset`) در UI
+
+همکار شما در هر جای صفحه که می‌خواهد خود فایل PDF را نمایش دهد، کافی است ویجت `SfPdfViewer.asset` را به شکل زیر با `pdfController` و `themeController` ترکیب کند:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import '../logic/controllers/pdf_reader_controller.dart';
+import '../logic/controllers/theme_controller.dart';
+
+Widget buildPdfCanvas(BuildContext context) {
+  final pdfController = context.watch<PdfReaderController>();
+  final themeController = context.watch<ThemeController>();
+
+  return ColorFiltered(
+    colorFilter: themeController.pdfReadingColorFilter,
     child: KeyedSubtree(
+      // استفاده از ValueKey باعث می‌شود هنگام تعویض بین کتاب ۱ و کتاب ۲، فایل PDF جدید بلافاصله رندر شود
       key: ValueKey<String>(pdfController.loadedBookPath),
       child: SfPdfViewer.asset(
         pdfController.loadedBookPath,
@@ -89,40 +185,6 @@ Expanded(
         onPageChanged: pdfController.onPdfPageChanged,
       ),
     ),
-  ),
-)
+  );
+}
 ```
-- **چرا از `KeyedSubtree` با `ValueKey(pdfController.loadedBookPath)` استفاده شده است؟**
-  تا هر بار که کاربر بین `book1.pdf` و `book2.pdf` سوییچ می‌کند، ویجت PDF به صورت کاملاً تمیز فایل جدید را بارگذاری کند.
-- **متد `_buildReadingColorFilter` چگونه کار می‌کند؟**
-  - در حالت `light`: بدون فیلتر رنگی (شفاف).
-  - در حالت `sepia`: اعمال لایه گرم کهربایی ملایم (`Color(0x28D4A359)`) با `BlendMode.multiply` روی صفحات PDF.
-  - در حالت `dark`: اعمال ماتریس معکوس رنگی (`ColorFilter.matrix`) برای تبدیل صفحه سفید PDF به پس‌زمینه تیره و متون روشن در شب.
-
----
-
-## ۳. راهنمای سریع متدها و پراپرتی‌ها برای طراحی صفحات جدید در UI
-
-اگر همکار شما بخواهد صفحات جدیدی در `lib/presentation/` بسازد (مثلاً صفحه اسپلش، صفحه انتخاب کتاب کارت‌محور، یا نوار ابزار سفارشی)، کافی است در متد `build` ویجت خود بنویسد:
-
-```dart
-final pdfController = context.watch<PdfReaderController>();
-final bookmarkService = context.watch<BookmarkService>();
-final themeController = context.watch<ThemeController>();
-```
-
-### جدول خلاصه دستورات مورد نیاز در کدهای UI:
-
-| کار مورد نظر در UI | کد فراخوانی در ویجت |
-| :--- | :--- |
-| گرفتن لیست کل درس‌ها | `pdfController.lessons` |
-| گرفتن درس‌های کتاب فعلی | `pdfController.lessons.where((l) => l.bookPath == pdfController.loadedBookPath).toList()` |
-| گرفتن درس فعال فعلی | `pdfController.activeLesson` |
-| سوییچ به کتاب اول | `pdfController.switchBook(AppConstants.defaultBook1Path, reason: 'User selected Book 1')` |
-| سوییچ به کتاب دوم | `pdfController.switchBook(AppConstants.defaultBook2Path, reason: 'User selected Book 2')` |
-| باز کردن یک درس خاص | `pdfController.selectLesson(lesson, reason: 'User tapped lesson')` |
-| رفتن به صفحه خاص | `pdfController.jumpToPage(15, reason: 'User jumped to page 15')` |
-| بزرگ‌نمایی / کوچک‌نمایی | `pdfController.zoomIn(reason: 'Zoom in')` / `pdfController.zoomOut(reason: 'Zoom out')` |
-| جستجوی متن در PDF | `pdfController.searchText('متن', reason: 'Search in PDF')` |
-| نشان‌گذاری صفحه فعلی | `bookmarkService.toggleBookmarkForPage(bookPath: ..., pageNumber: ..., defaultTitle: ..., reason: 'Toggle bookmark')` |
-| تغییر تم مطالعه | `themeController.setThemeMode(ReadingThemeMode.sepia, reason: 'Set sepia theme')` |

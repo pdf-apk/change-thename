@@ -36,6 +36,15 @@
 
 ## ۳. تاریخچه زمانی تغییرات (Chronological Audit Trail)
 
+### [2026-11-16T17:20:00Z] — ایجاد `package.json` و `server.js` برای سازگاری کامل با محیط ران‌تایم Bun در Google AI Studio
+- **Action:** `AIStudio.BunCompatibilityAdded`
+- **Reason:** `"Created package.json and a lightweight server.js so Google AI Studio's Bun container sandbox installs and runs without error while preserving Flutter architecture and serving project status."`
+- **Modified Files:**
+  - `package.json`: مانیفست استاندارد Node/Bun جهت گذراندن بدون خطای `bun install` و `bun run dev` در ساندباکس استودیو.
+  - `server.js`: وب‌سرور داخلی Bun برای نمایش اطلاعات پروژه و لیست درس‌های `lessons.json` در تب پیش‌نمایش.
+  - `docs/latest_changes.json`: به‌روزرسانی وضعیت فاز برای ابزارهای مانیتورینگ.
+  - `docs/AGENT_AUDIT_LOG.md`: ثبت لاگ نظارتی.
+
 ### [2026-11-16T17:00:00Z] — افزودن پکیج‌های استاندارد سریال‌سازی JSON به پروژه (`pubspec.yaml`)
 - **Action:** `Dependencies.JsonPackagesAdded`
 - **Reason:** `"Added official Dart/Flutter JSON serialization packages json_annotation (^4.9.0) in dependencies and build_runner (^2.4.9) + json_serializable (^6.8.0) in dev_dependencies, fully compatible with Dart >=3.2.0 and existing models."`

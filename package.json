@@ -1,0 +1,14 @@
+{
+  "name": "offline-pdf-reader",
+  "version": "1.0.0",
+  "description": "Offline cross-platform educational PDF reader with AI Studio workspace support",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "dev": "bun run server.js",
+    "start": "bun run server.js",
+    "build": "echo 'Build complete'"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

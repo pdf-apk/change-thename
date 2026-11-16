@@ -36,6 +36,14 @@
 
 ## ۳. تاریخچه زمانی تغییرات (Chronological Audit Trail)
 
+### [2026-11-16T17:00:00Z] — افزودن پکیج‌های استاندارد سریال‌سازی JSON به پروژه (`pubspec.yaml`)
+- **Action:** `Dependencies.JsonPackagesAdded`
+- **Reason:** `"Added official Dart/Flutter JSON serialization packages json_annotation (^4.9.0) in dependencies and build_runner (^2.4.9) + json_serializable (^6.8.0) in dev_dependencies, fully compatible with Dart >=3.2.0 and existing models."`
+- **Modified Files:**
+  - `pubspec.yaml`: افزودن `json_annotation: ^4.9.0` به `dependencies` و افزودن `build_runner: ^2.4.9` و `json_serializable: ^6.8.0` به `dev_dependencies`.
+  - `docs/latest_changes.json`: به‌روزرسانی وضعیت فاز و اکشن برای مانیتورینگ.
+  - `docs/AGENT_AUDIT_LOG.md`: ثبت لاگ نظارتی تغییرات نیازمندی‌ها.
+
 ### [2026-11-08T15:10:00Z] — حذف کامل UIهای قبلی از `stub_screen.dart` و دیباگ کامل کنترلرها برای تحویل به همکار UI
 - **Action:** `Presentation.ClearedAndBackendDebugged`
 - **Reason:** `"Removed all pre-built UI widgets from lib/presentation/stub_screen.dart so the UI teammate can build the interface from scratch, and debugged/polished PdfReaderController, ThemeController, and LessonModel."`

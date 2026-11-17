@@ -12,14 +12,11 @@ dependencies:
   provider: ^6.1.2
   shared_preferences: ^2.2.3
   syncfusion_flutter_pdfviewer: ^25.1.35
-  json_annotation: ^4.9.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.2
-  build_runner: ^2.4.9
-  json_serializable: ^6.8.0
 
 flutter:
   uses-material-design: true

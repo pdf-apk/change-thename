@@ -1,34 +1,138 @@
 [
   {
-    "id": "book1_lesson_01",
-    "title": "درس ۱",
+    "id": "book1_intro",
+    "title": "مقدمه و فهرست",
     "book_path": "assets/pdfs/book1.pdf",
     "page_number": 1,
-    "end_page": 10,
-    "subject": "کتاب ۱"
+    "end_page": 3,
+    "subject": "دهم تجربی و ریاضی"
+  },
+  {
+    "id": "book1_lesson_01",
+    "title": "درس اول",
+    "book_path": "assets/pdfs/book1.pdf",
+    "page_number": 4,
+    "end_page": 11,
+    "subject": "دهم تجربی و ریاضی"
   },
   {
     "id": "book1_lesson_02",
-    "title": "درس ۲",
+    "title": "درس دوم",
     "book_path": "assets/pdfs/book1.pdf",
-    "page_number": 11,
-    "end_page": 20,
-    "subject": "کتاب ۱"
+    "page_number": 12,
+    "end_page": 21,
+    "subject": "دهم تجربی و ریاضی"
+  },
+  {
+    "id": "book1_lesson_03",
+    "title": "درس سوم",
+    "book_path": "assets/pdfs/book1.pdf",
+    "page_number": 22,
+    "end_page": 26,
+    "subject": "دهم تجربی و ریاضی"
+  },
+  {
+    "id": "book1_lesson_04",
+    "title": "درس چهارم",
+    "book_path": "assets/pdfs/book1.pdf",
+    "page_number": 27,
+    "end_page": 31,
+    "subject": "دهم تجربی و ریاضی"
+  },
+  {
+    "id": "book1_lesson_05",
+    "title": "درس پنجم",
+    "book_path": "assets/pdfs/book1.pdf",
+    "page_number": 32,
+    "end_page": 34,
+    "subject": "دهم تجربی و ریاضی"
+  },
+  {
+    "id": "book1_lesson_06",
+    "title": "درس ششم",
+    "book_path": "assets/pdfs/book1.pdf",
+    "page_number": 35,
+    "end_page": 37,
+    "subject": "دهم تجربی و ریاضی"
+  },
+  {
+    "id": "book1_lesson_07",
+    "title": "درس هفتم",
+    "book_path": "assets/pdfs/book1.pdf",
+    "page_number": 38,
+    "end_page": 40,
+    "subject": "دهم تجربی و ریاضی"
+  },
+  {
+    "id": "book2_intro",
+    "title": "مقدمه و فهرست",
+    "book_path": "assets/pdfs/book2.pdf",
+    "page_number": 1,
+    "end_page": 3,
+    "subject": "دهم انسانی"
   },
   {
     "id": "book2_lesson_01",
-    "title": "درس ۱",
+    "title": "درس اول",
     "book_path": "assets/pdfs/book2.pdf",
-    "page_number": 1,
-    "end_page": 15,
-    "subject": "کتاب ۲"
+    "page_number": 4,
+    "end_page": 11,
+    "subject": "دهم انسانی"
   },
   {
     "id": "book2_lesson_02",
-    "title": "درس ۲",
+    "title": "درس دوم",
     "book_path": "assets/pdfs/book2.pdf",
-    "page_number": 16,
-    "end_page": 30,
-    "subject": "کتاب ۲"
+    "page_number": 12,
+    "end_page": 21,
+    "subject": "دهم انسانی"
+  },
+  {
+    "id": "book2_lesson_03",
+    "title": "درس سوم",
+    "book_path": "assets/pdfs/book2.pdf",
+    "page_number": 22,
+    "end_page": 24,
+    "subject": "دهم انسانی"
+  },
+  {
+    "id": "book2_lesson_04",
+    "title": "درس چهارم",
+    "book_path": "assets/pdfs/book2.pdf",
+    "page_number": 25,
+    "end_page": 29,
+    "subject": "دهم انسانی"
+  },
+  {
+    "id": "book2_lesson_05",
+    "title": "درس پنجم",
+    "book_path": "assets/pdfs/book2.pdf",
+    "page_number": 30,
+    "end_page": 36,
+    "subject": "دهم انسانی"
+  },
+  {
+    "id": "book2_lesson_06",
+    "title": "درس ششم",
+    "book_path": "assets/pdfs/book2.pdf",
+    "page_number": 37,
+    "end_page": 40,
+    "subject": "دهم انسانی"
+  },
+  {
+    "id": "book2_lesson_07",
+    "title": "درس هفتم",
+    "book_path": "assets/pdfs/book2.pdf",
+    "page_number": 41,
+    "end_page": 46,
+    "subject": "دهم انسانی"
+  },
+  {
+    "id": "book2_lesson_08",
+    "title": "درس هشتم",
+    "book_path": "assets/pdfs/book2.pdf",
+    "page_number": 47,
+    "end_page": 50,
+    "subject": "دهم انسانی"
   }
 ]

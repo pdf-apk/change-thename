@@ -188,8 +188,10 @@ class _ReaderGlassDrawerState extends State<ReaderGlassDrawer> {
                                     child: Text(
                                       label,
                                       textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                         color: isSelected
                                             ? palette.accentForeground

@@ -16,6 +16,15 @@
 
 ## ۲. تاریخچه زمانی تغییرات (Chronological Audit Trail)
 
+### [2026-11-29T17:15:00Z] — جایگذاری هر دو فایل PDF اصلی و تکمیل دقیق `assets/data/lessons.json`
+- **Action:** `Assets.RealPdfsAndLessonsJsonPopulated`
+- **Reason:** `"Bundled real 40-page book1.pdf (دهم تجربی و ریاضی, 7 lessons) and 50-page book2.pdf (دهم انسانی, 8 lessons), populated assets/data/lessons.json with verified start/end pages, and pushed to GitHub to trigger final APK release build."`
+- **Modified Files:**
+  - `assets/pdfs/book1.pdf`: فایل اصلی «تفسیر آیات دین و زندگی پایه دهم تجربی و ریاضی» (۴۰ صفحه).
+  - `assets/pdfs/book2.pdf`: فایل اصلی «تفسیر آیات دین و زندگی پایه دهم انسانی» (۵۰ صفحه).
+  - `assets/data/lessons.json`: تعریف کامل مقدمه/فهرست و تمام ۷ درس کتاب اول و ۸ درس کتاب دوم با `page_number` و `end_page` دقیق.
+  - `lib/presentation/widgets/reader_glass_drawer.dart`: تنظیم تک‌خطی و تمیز عنوان کتاب‌ها روی دکمه تعویض کتاب.
+
 ### [2026-11-29T10:35:00Z] — پیاده‌سازی کامل UI گلس‌مورفیزم (Glassmorphism) و راه‌اندازی بیلد خودکار APK روی GitHub Actions
 - **Action:** `Presentation.GlassmorphismUiAndApkPipelineCompleted`
 - **Reason:** `"Completed full Glassmorphism Flutter UI across lib/presentation/ (stub_screen.dart, glass_container.dart, reader_glass_drawer.dart, reader_search_bar.dart), updated pubspec.yaml to Flutter 3.50+ compatible package versions, and added .github/workflows/build-apk.yml for automatic APK build & direct GitHub Release download."`

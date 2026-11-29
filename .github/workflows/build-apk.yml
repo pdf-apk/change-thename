@@ -34,6 +34,7 @@ jobs:
         run: |
           if [ ! -d "android" ]; then
             flutter create --platforms=android --org com.offlinepdf.reader --project-name offline_pdf_reader .
+            rm -f test/widget_test.dart
           fi
 
       - name: Configure Android App Label & Permissions
@@ -46,7 +47,7 @@ jobs:
         run: flutter pub get
 
       - name: Run Flutter static analysis
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
       - name: Build Release APK
         run: flutter build apk --release

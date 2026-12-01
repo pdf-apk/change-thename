@@ -26,6 +26,7 @@ class PdfReaderController extends ChangeNotifier {
   int? _pendingTargetPageAfterDocumentLoad;
   String? _pendingJumpReason;
   bool _isLoading = false;
+  bool _hasSavedSession = false;
   String? _errorMessage;
 
   // Zoom & In-PDF Text Search State
@@ -89,6 +90,7 @@ class PdfReaderController extends ChangeNotifier {
   int get currentPageNumber => _currentPageNumber;
   int get totalPagesCount => _totalPagesCount;
   bool get isLoading => _isLoading;
+  bool get hasSavedSession => _hasSavedSession;
   String? get errorMessage => _errorMessage;
   List<LogEntry> get auditLogs => AppLogger.auditHistory;
 
@@ -151,6 +153,7 @@ class PdfReaderController extends ChangeNotifier {
           (LessonModel item) => item.bookPath == savedSnapshot.lastBookPath,
         );
 
+        _hasSavedSession = true;
         _loadedBookPath = bookExistsInCatalog
             ? savedSnapshot.lastBookPath!
             : matchedLesson.bookPath;
@@ -166,7 +169,7 @@ class PdfReaderController extends ChangeNotifier {
         AppLogger.logNavigate(
           action: 'PdfReaderController.initialize.restoreSession',
           reason:
-              'Restored user session to lesson "${_activeLesson?.id}" at page $_currentPageNumber ($reason)',
+              'Restored user session metadata to lesson "${_activeLesson?.id}" at page $_currentPageNumber ($reason)',
           metadata: <String, dynamic>{
             'lessonId': _activeLesson?.id,
             'bookPath': _loadedBookPath,
@@ -175,29 +178,23 @@ class PdfReaderController extends ChangeNotifier {
         );
       } else {
         final LessonModel firstLesson = _lessons.first;
+        _hasSavedSession = false;
         _activeLesson = firstLesson;
         _loadedBookPath = firstLesson.bookPath;
         _currentPageNumber = firstLesson.pageNumber;
         _pendingTargetPageAfterDocumentLoad = firstLesson.pageNumber;
         _pendingJumpReason =
-            'Defaulted to first lesson on clean install ($reason)';
+            'Defaulted to first lesson metadata on clean install ($reason)';
 
         AppLogger.logNavigate(
           action: 'PdfReaderController.initialize.defaultFirstLesson',
           reason:
-              'No previous SharedPreferences state found; selected "${firstLesson.id}" ($reason)',
+              'No previous SharedPreferences state found; prepared metadata for "${firstLesson.id}" without loading PDF ($reason)',
           metadata: <String, dynamic>{
             'lessonId': firstLesson.id,
             'bookPath': _loadedBookPath,
             'pageNumber': _currentPageNumber,
           },
-        );
-
-        await _userProgressService.saveProgress(
-          lessonId: firstLesson.id,
-          bookPath: _loadedBookPath,
-          pageNumber: _currentPageNumber,
-          reason: 'Persist initial default lesson state ($reason)',
         );
       }
     } catch (error, stackTrace) {
@@ -212,6 +209,70 @@ class PdfReaderController extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Prepares a book/lesson/page right before navigating from HomeScreen into
+  /// the PDF Reader screen so `SfPdfViewer` loads lazily and jumps directly to
+  /// the requested page once ready.
+  Future<void> prepareToOpen({
+    LessonModel? lesson,
+    String? bookPath,
+    int? targetPage,
+    required String reason,
+  }) async {
+    final String resolvedBookPath =
+        lesson?.bookPath ?? bookPath ?? _loadedBookPath;
+    final LessonModel? fallbackLesson = _lessons
+        .cast<LessonModel?>()
+        .firstWhere(
+          (LessonModel? l) => l != null && l.bookPath == resolvedBookPath,
+          orElse: () => null,
+        );
+
+    final int resolvedPage =
+        (targetPage ?? lesson?.pageNumber ?? fallbackLesson?.pageNumber ?? 1)
+            .clamp(1, 99999);
+
+    clearSearch(reason: 'Clear stale search before opening reader ($reason)');
+    _loadedBookPath = resolvedBookPath;
+    _currentPageNumber = resolvedPage;
+    _totalPagesCount = 0;
+    _zoomLevel = AppConstants.defaultZoomLevel;
+    _errorMessage = null;
+    _hasSavedSession = true;
+    _activeLesson = lesson ?? fallbackLesson;
+    _updateActiveLessonForPage(resolvedPage);
+
+    _pendingTargetPageAfterDocumentLoad = resolvedPage;
+    _pendingJumpReason = reason;
+
+    AppLogger.logLoad(
+      action: 'PdfReaderController.prepareToOpen',
+      reason: reason,
+      metadata: <String, dynamic>{
+        'bookPath': _loadedBookPath,
+        'targetPage': resolvedPage,
+        'lessonId': _activeLesson?.id,
+      },
+    );
+
+    if (_activeLesson != null) {
+      await _userProgressService.saveProgress(
+        lessonId: _activeLesson!.id,
+        bookPath: _loadedBookPath,
+        pageNumber: resolvedPage,
+        reason: 'Persist selected book/page before opening reader ($reason)',
+      );
+    }
+    notifyListeners();
+  }
+
+  /// Cleans up transient viewer state when user returns from Reader to Home.
+  void detachReaderSession() {
+    clearSearch(reason: 'Clear search upon returning to HomeScreen');
+    _totalPagesCount = 0;
+    _zoomLevel = AppConstants.defaultZoomLevel;
+    _errorMessage = null;
   }
 
   /// Switches between PDF books (e.g., Book 1 and Book 2).

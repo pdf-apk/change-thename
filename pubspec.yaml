@@ -1,7 +1,7 @@
 name: offline_pdf_reader
-description: Offline cross-platform (Android APK + Windows Desktop EXE) educational PDF reader with Glassmorphism UI, strict AI-agent boundary isolation, and structured audit logging.
+description: تفسیر آیات دین و زندگی پایه دهم — کتاب‌خوان آفلاین اندروید با طراحی سریع و مدرن.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -12,6 +12,7 @@ dependencies:
   provider: ^6.1.5+1
   shared_preferences: ^2.5.6
   syncfusion_flutter_pdfviewer: ^35.2.13
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -25,3 +26,11 @@ flutter:
     - assets/data/lessons.json
     - assets/pdfs/book1.pdf
     - assets/pdfs/book2.pdf
+
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Vazirmatn-Bold.ttf
+          weight: 700

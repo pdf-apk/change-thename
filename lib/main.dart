@@ -3,19 +3,20 @@
 // Plug-and-Play Modular Application Entrypoint (`lib/main.dart`).
 // Wires Data (`LessonRepository`, `UserProgressService`, `BookmarkService`),
 // Logic (`ThemeController`, `PdfReaderController`), and Presentation
-// (`StubScreen`) cleanly via `MultiProvider`.
-// Lessons and PDF assets are bundled at build-time (read-only in the app).
+// (`HomeScreen` -> lazy `StubScreen` PDF Reader) cleanly via `MultiProvider`.
+// No PDF is preloaded on startup — app launches instantaneously into HomeScreen.
 // ============================================================================
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'core/constants/app_constants.dart';
 import 'core/logging/app_logger.dart';
 import 'data/repositories/lesson_repository.dart';
 import 'data/services/bookmark_service.dart';
 import 'data/services/user_progress_service.dart';
 import 'logic/controllers/pdf_reader_controller.dart';
 import 'logic/controllers/theme_controller.dart';
-import 'presentation/stub_screen.dart';
+import 'presentation/home_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +24,7 @@ Future<void> main() async {
   AppLogger.logLoad(
     action: 'main.bootstrap',
     reason:
-        'Application process started; initializing offline PDF reader architecture',
+        'Application process started; initializing lightweight metadata without preloading PDFs',
   );
 
   // 1. Core Data Repositories & Services
@@ -38,7 +39,7 @@ Future<void> main() async {
     userProgressService: userProgressService,
   );
 
-  // 3. Initialize Services in Sequence with Explicit Audit Reasons
+  // 3. Initialize Metadata Services in Sequence (instant, zero PDF decoding)
   await themeController.initialize(
     reason: 'Cold start theme restoration from main()',
   );
@@ -48,7 +49,7 @@ Future<void> main() async {
   );
 
   await pdfReaderController.initialize(
-    reason: 'Cold start PDF reader initialization with bundled lessons catalog from main()',
+    reason: 'Cold start lessons.json catalog load (lazy PDF mode) from main()',
   );
 
   // 4. Plug-and-Play MultiProvider Registration
@@ -80,10 +81,10 @@ class OfflinePdfReaderApp extends StatelessWidget {
     final ThemeController themeController = context.watch<ThemeController>();
 
     return MaterialApp(
-      title: 'Offline PDF Reader',
+      title: AppConstants.appDisplayName,
       debugShowCheckedModeBanner: false,
       theme: themeController.materialThemeData,
-      home: const StubScreen(),
+      home: const HomeScreen(),
     );
   }
 }

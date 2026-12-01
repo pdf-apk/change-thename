@@ -16,6 +16,18 @@
 
 ## ۲. تاریخچه زمانی تغییرات (Chronological Audit Trail)
 
+### [2026-12-01T09:58:00Z] — نسخه ۱.۱.۰: رفع کامل لگ، صفحه شروع جدید بدون پیش‌بارگذاری PDF، فونت وزیرمتن، نشان Parham ✦ Amir و سیستم بروزرسانی گیت‌هاب
+- **Action:** `Release.V110PerformanceHomeScreenAndUpdater`
+- **Reason:** `"Eliminated Android UI lag, introduced zero-preload HomeScreen, bundled Vazirmatn UI font, added Parham & Amir emerald-gold signature badge, renamed app/APK to تفسیر آیات دهم / tafsir-ayat-dahom.apk, and added in-app GitHub Releases update check."`
+- **Modified & Added Files:**
+  - `assets/fonts/Vazirmatn-Regular.ttf` و `Vazirmatn-Bold.ttf`: فونت استاندارد فارسی برای کل رابط کاربری.
+  - `lib/presentation/home_screen.dart`: صفحه شروع جدید با تم زمردی-طلایی، انتخاب کتاب و فهرست درس‌ها بدون بارگذاری اولیه PDF و دکمه‌های نشان‌شده‌ها و بروزرسانی.
+  - `lib/presentation/stub_screen.dart`: بهینه‌سازی عملکردی کامل (حذف `BackdropFilter` زنده روی PDF، حذف `ColorFiltered` در حالت روشن، جداسازی ویوئر با `RepaintBoundary` و `context.select`).
+  - `lib/presentation/widgets/glass_container.dart`: افزودن سوئیچ `enableBlur` و کامپوننت `CreatorsSignatureBadge` (`Parham ✦ Amir`).
+  - `lib/presentation/widgets/reader_glass_drawer.dart`: منوی کشویی سبک بدون لگ به همراه دکمه صفحه اصلی، بروزرسانی و نشان سازندگان.
+  - `lib/data/services/app_update_service.dart` و `lib/presentation/widgets/update_check_dialog.dart`: بررسی دستی بروزرسانی از GitHub Releases و دانلود نسخه جدید.
+  - `.github/workflows/build-apk.yml`: تنظیم نام برنامه (`تفسیر آیات دهم`)، نام خروجی APK (`tafsir-ayat-dahom.apk`)، افزودن مجوز اینترنت فقط برای چک آپدیت و درج خودکار نسخه در عنوان Release.
+
 ### [2026-11-29T17:15:00Z] — جایگذاری هر دو فایل PDF اصلی و تکمیل دقیق `assets/data/lessons.json`
 - **Action:** `Assets.RealPdfsAndLessonsJsonPopulated`
 - **Reason:** `"Bundled real 40-page book1.pdf (دهم تجربی و ریاضی, 7 lessons) and 50-page book2.pdf (دهم انسانی, 8 lessons), populated assets/data/lessons.json with verified start/end pages, and pushed to GitHub to trigger final APK release build."`

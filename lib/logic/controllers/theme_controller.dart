@@ -93,26 +93,29 @@ class ThemeController extends ChangeNotifier {
       case ReadingThemeMode.light:
         return ThemeData(
           useMaterial3: true,
+          fontFamily: 'Vazirmatn',
           brightness: Brightness.light,
           scaffoldBackgroundColor: scaffoldBackgroundColor,
           colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF0F172A),
+            seedColor: const Color(0xFF0F766E),
             brightness: Brightness.light,
           ),
         );
       case ReadingThemeMode.dark:
         return ThemeData(
           useMaterial3: true,
+          fontFamily: 'Vazirmatn',
           brightness: Brightness.dark,
           scaffoldBackgroundColor: scaffoldBackgroundColor,
           colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF38BDF8),
+            seedColor: const Color(0xFF2DD4BF),
             brightness: Brightness.dark,
           ),
         );
       case ReadingThemeMode.sepia:
         return ThemeData(
           useMaterial3: true,
+          fontFamily: 'Vazirmatn',
           brightness: Brightness.light,
           scaffoldBackgroundColor: scaffoldBackgroundColor,
           colorScheme: ColorScheme.fromSeed(

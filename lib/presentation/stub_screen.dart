@@ -1,12 +1,11 @@
 // ============================================================================
 // ARCHITECTURAL BOUNDARY NOTICE (AI AGENT SAFETY RULE):
 // Scope: Presentation / UI Layer ONLY (`lib/presentation/`).
-// Complete Glassmorphism Offline PDF Reader UI connected to `PdfReaderController`,
-// `BookmarkService`, and `ThemeController` via Provider.
-// Strictly read-only: NO in-app PDF or lesson editing settings.
+// High-Performance Offline PDF Reader Screen connected to `PdfReaderController`,
+// `BookmarkService`, and `ThemeController` via isolated Selectors & RepaintBoundary
+// so scrolling & zooming stay locked at 60/120fps with zero GPU blur lag.
 // ============================================================================
 
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
@@ -52,9 +51,10 @@ class _StubScreenState extends State<StubScreen> {
             insetPadding: const EdgeInsets.symmetric(horizontal: 28),
             child: GlassContainer(
               palette: palette,
+              enableBlur: true,
+              blurSigma: 10,
               borderRadius: BorderRadius.circular(24),
               padding: const EdgeInsets.all(20),
-              blurSigma: 24,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,7 +174,7 @@ class _StubScreenState extends State<StubScreen> {
     if (parsed != null && parsed >= 1) {
       context.read<PdfReaderController>().jumpToPage(
             parsed,
-            reason: 'User entered page $parsed in Jump-to-Page Glass Dialog',
+            reason: 'User entered page $parsed in Jump-to-Page Dialog',
           );
       Navigator.of(dialogContext).pop();
     }
@@ -196,7 +196,7 @@ class _StubScreenState extends State<StubScreen> {
       pageNumber: pdfController.currentPageNumber,
       lessonId: lesson?.id,
       defaultTitle: defaultTitle,
-      reason: 'User tapped Bookmark button in Glass Top Bar',
+      reason: 'User tapped Bookmark button in Reader Top Bar',
     );
 
     if (!mounted) return;
@@ -219,325 +219,343 @@ class _StubScreenState extends State<StubScreen> {
       );
   }
 
+  void _handleExitToHome() {
+    context.read<PdfReaderController>().detachReaderSession();
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final PdfReaderController pdfController =
-        context.watch<PdfReaderController>();
-    final BookmarkService bookmarkService = context.watch<BookmarkService>();
-    final ThemeController themeController = context.watch<ThemeController>();
-
-    final GlassThemePalette palette =
-        GlassThemePalette.of(themeController.themeMode);
-    final LessonModel? activeLesson = pdfController.activeLesson;
-    final bool isBookmarked = bookmarkService.isPageBookmarked(
-      pdfController.loadedBookPath,
-      pdfController.currentPageNumber,
+    final ReadingThemeMode themeMode = context.select<ThemeController, ReadingThemeMode>(
+      (ThemeController c) => c.themeMode,
     );
-    final bool showSearchBar =
-        _isSearchVisible || pdfController.searchQuery.isNotEmpty;
+    final GlassThemePalette palette = GlassThemePalette.of(themeMode);
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        key: _scaffoldKey,
-        backgroundColor: Colors.transparent,
-        drawer: ReaderGlassDrawer(palette: palette),
-        body: GlassAmbientBackdrop(
-          palette: palette,
-          child: SafeArea(
-            child: Stack(
-              children: <Widget>[
-                // 1. Main Full-Height PDF Reading Canvas
-                AnimatedPadding(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  padding: _isImmersiveMode
-                      ? const EdgeInsets.all(6)
-                      : EdgeInsets.fromLTRB(
-                          12,
-                          showSearchBar ? 150 : 80,
-                          12,
-                          84,
-                        ),
-                  child: _buildPdfViewport(
-                    pdfController: pdfController,
-                    themeController: themeController,
-                    palette: palette,
-                  ),
-                ),
-
-                // 2. Floating Glass Top Bar
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  top: _isImmersiveMode ? -110 : 10,
-                  left: 12,
-                  right: 12,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 200),
-                    opacity: _isImmersiveMode ? 0 : 1,
-                    child: IgnorePointer(
-                      ignoring: _isImmersiveMode,
-                      child: _buildGlassTopBar(
-                        context: context,
-                        pdfController: pdfController,
-                        bookmarkService: bookmarkService,
-                        themeController: themeController,
-                        activeLesson: activeLesson,
-                        isBookmarked: isBookmarked,
-                        palette: palette,
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 3. Floating Glass Search Bar (when active)
-                if (!_isImmersiveMode && showSearchBar)
-                  Positioned(
-                    top: 78,
-                    left: 12,
-                    right: 12,
-                    child: ReaderSearchBar(
-                      palette: palette,
-                      onClose: () => setState(() => _isSearchVisible = false),
-                    ),
-                  ),
-
-                // 4. Floating Glass Bottom Control Dock
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  bottom: _isImmersiveMode ? -110 : 12,
-                  left: 12,
-                  right: 12,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 200),
-                    opacity: _isImmersiveMode ? 0 : 1,
-                    child: IgnorePointer(
-                      ignoring: _isImmersiveMode,
-                      child: _buildGlassBottomDock(
-                        context: context,
-                        pdfController: pdfController,
-                        palette: palette,
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 5. Restore Chrome Floating Glass Pill (when in Focus / Immersive Mode)
-                if (_isImmersiveMode)
-                  Positioned(
-                    bottom: 16,
-                    left: 16,
-                    child: GlassContainer(
-                      palette: palette,
-                      borderRadius: BorderRadius.circular(18),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      blurSigma: 20,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(
-                            pdfController.totalPagesCount > 0
-                                ? '${pdfController.currentPageNumber} / ${pdfController.totalPagesCount}'
-                                : 'صفحه ${pdfController.currentPageNumber}',
-                            style: TextStyle(
-                              color: palette.textPrimary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          GlassIconButton(
-                            icon: Icons.fullscreen_exit_rounded,
-                            tooltip: 'نمایش نوار ابزار',
-                            onPressed: () =>
-                                setState(() => _isImmersiveMode = false),
+    return PopScope(
+      onPopInvokedWithResult: (bool didPop, Object? _) {
+        if (didPop) {
+          context.read<PdfReaderController>().detachReaderSession();
+        }
+      },
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          key: _scaffoldKey,
+          backgroundColor: Colors.transparent,
+          drawer: ReaderGlassDrawer(
+            palette: palette,
+            onReturnHome: _handleExitToHome,
+          ),
+          body: GlassAmbientBackdrop(
+            palette: palette,
+            child: SafeArea(
+              child: Stack(
+                children: <Widget>[
+                  Column(
+                    children: <Widget>[
+                      // 1. Lightweight Top Frosted Bar (hidden cleanly in fullscreen)
+                      if (!_isImmersiveMode)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                          child: _ReaderTopBar(
                             palette: palette,
-                            isActive: true,
-                            size: 32,
+                            isSearchVisible: _isSearchVisible,
+                            onOpenDrawer: () =>
+                                _scaffoldKey.currentState?.openDrawer(),
+                            onBackHome: _handleExitToHome,
+                            onToggleSearch: () {
+                              setState(() {
+                                _isSearchVisible = !_isSearchVisible;
+                              });
+                              if (!_isSearchVisible) {
+                                context.read<PdfReaderController>().clearSearch(
+                                      reason:
+                                          'User toggled off search from Top Bar',
+                                    );
+                              }
+                            },
+                            onToggleBookmark: () {
+                              _toggleCurrentPageBookmark(
+                                context.read<PdfReaderController>(),
+                                context.read<BookmarkService>(),
+                              );
+                            },
                           ),
-                        ],
+                        ),
+
+                      // 2. Optional Search Bar (non-overlapping for zero GPU blur stall)
+                      if (!_isImmersiveMode && _isSearchVisible)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+                          child: ReaderSearchBar(
+                            palette: palette,
+                            onClose: () =>
+                                setState(() => _isSearchVisible = false),
+                          ),
+                        ),
+
+                      // 3. Isolated Zero-Lag PDF Viewport
+                      Expanded(
+                        child: Padding(
+                          padding: _isImmersiveMode
+                              ? const EdgeInsets.all(4)
+                              : const EdgeInsets.symmetric(horizontal: 10),
+                          child: _IsolatedPdfViewport(palette: palette),
+                        ),
+                      ),
+
+                      // 4. Lightweight Bottom Frosted Dock
+                      if (!_isImmersiveMode)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+                          child: _ReaderBottomDock(
+                            palette: palette,
+                            onTapPageJump: () => _showJumpToPageDialog(
+                              context,
+                              palette,
+                              context.read<PdfReaderController>(),
+                            ),
+                            onEnterFullscreen: () =>
+                                setState(() => _isImmersiveMode = true),
+                          ),
+                        ),
+                    ],
+                  ),
+
+                  // 5. Minimal Fullscreen Exit Pill
+                  if (_isImmersiveMode)
+                    Positioned(
+                      bottom: 14,
+                      left: 14,
+                      child: Consumer<PdfReaderController>(
+                        builder: (_, PdfReaderController pdfController, __) {
+                          return GlassContainer(
+                            palette: palette,
+                            borderRadius: BorderRadius.circular(16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Text(
+                                  pdfController.totalPagesCount > 0
+                                      ? '${pdfController.currentPageNumber} / ${pdfController.totalPagesCount}'
+                                      : 'صفحه ${pdfController.currentPageNumber}',
+                                  style: TextStyle(
+                                    color: palette.textPrimary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                GlassIconButton(
+                                  icon: Icons.fullscreen_exit_rounded,
+                                  tooltip: 'خروج از تمام‌صفحه',
+                                  onPressed: () => setState(
+                                    () => _isImmersiveMode = false,
+                                  ),
+                                  palette: palette,
+                                  isActive: true,
+                                  size: 32,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildGlassTopBar({
-    required BuildContext context,
-    required PdfReaderController pdfController,
-    required BookmarkService bookmarkService,
-    required ThemeController themeController,
-    required LessonModel? activeLesson,
-    required bool isBookmarked,
-    required GlassThemePalette palette,
-  }) {
-    final String bookTitle =
-        pdfController.getBookTitle(pdfController.loadedBookPath);
-    final List<String> books = pdfController.availableBooks;
-    final bool isWideScreen = MediaQuery.of(context).size.width >= 640;
+/// Completely isolated PDF viewer subtree wrapped in `RepaintBoundary`.
+/// Never rebuilds when page indicator, search text, or bookmarks change.
+/// Skips `ColorFiltered` completely in Light mode to avoid GPU `saveLayer` lag.
+class _IsolatedPdfViewport extends StatelessWidget {
+  final GlassThemePalette palette;
 
-    return GlassContainer(
-      palette: palette,
-      borderRadius: BorderRadius.circular(20),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      blurSigma: 22,
-      child: Row(
-        children: <Widget>[
-          // Drawer Menu Button
-          GlassIconButton(
-            icon: Icons.menu_rounded,
-            tooltip: 'فهرست کتاب‌ها و درس‌ها',
-            onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-            palette: palette,
+  const _IsolatedPdfViewport({required this.palette});
+
+  @override
+  Widget build(BuildContext context) {
+    final String loadedBookPath = context.select<PdfReaderController, String>(
+      (PdfReaderController c) => c.loadedBookPath,
+    );
+    final bool isLoading = context.select<PdfReaderController, bool>(
+      (PdfReaderController c) => c.isLoading,
+    );
+    final String? errorMessage = context.select<PdfReaderController, String?>(
+      (PdfReaderController c) => c.errorMessage,
+    );
+    final ReadingThemeMode themeMode =
+        context.select<ThemeController, ReadingThemeMode>(
+      (ThemeController c) => c.themeMode,
+    );
+
+    final PdfReaderController pdfController =
+        context.read<PdfReaderController>();
+    final ThemeController themeController = context.read<ThemeController>();
+
+    Widget viewer = KeyedSubtree(
+      key: ValueKey<String>(loadedBookPath),
+      child: SfPdfViewer.asset(
+        loadedBookPath,
+        controller: pdfController.pdfViewerController,
+        onDocumentLoaded: pdfController.onPdfDocumentLoaded,
+        onDocumentLoadFailed: pdfController.onPdfDocumentLoadFailed,
+        onPageChanged: pdfController.onPdfPageChanged,
+        canShowScrollHead: true,
+        canShowScrollStatus: false,
+        pageSpacing: 6,
+      ),
+    );
+
+    // Crucial performance optimization: avoid GPU offscreen saveLayer in Light mode!
+    if (themeMode != ReadingThemeMode.light) {
+      viewer = ColorFiltered(
+        colorFilter: themeController.pdfReadingColorFilter,
+        child: viewer,
+      );
+    }
+
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: palette.glassBorder.withAlpha(140),
+            width: 1.0,
           ),
-          const SizedBox(width: 10),
-
-          // Active Lesson & Book Title
-          Expanded(
-            child: GestureDetector(
-              onTap: () => _scaffoldKey.currentState?.openDrawer(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    activeLesson != null ? activeLesson.title : bookTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: palette.textPrimary,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    activeLesson != null
-                        ? '$bookTitle · ${activeLesson.pageRangeLabel}'
-                        : bookTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: palette.textSecondary,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Quick Book 1 / Book 2 Switcher on Tablet / Desktop widths
-          if (isWideScreen && books.length >= 2) ...<Widget>[
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                color: palette.textPrimary.withAlpha(14),
-                border: Border.all(
-                  color: palette.glassBorder.withAlpha(110),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: books.map((String bookPath) {
-                  final bool isSelected =
-                      pdfController.loadedBookPath == bookPath;
-                  final String label = pdfController.getBookTitle(bookPath);
-                  return GestureDetector(
-                    onTap: () => context.read<PdfReaderController>().switchBook(
-                          bookPath,
-                          reason:
-                              'User switched to "$label" from Glass Top Bar',
-                        ),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
+          color: themeMode == ReadingThemeMode.dark
+              ? const Color(0xFF0A1418)
+              : Colors.white,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(17),
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              viewer,
+              if (isLoading)
+                ColoredBox(
+                  color: palette.glassFillStart.withAlpha(210),
+                  child: Center(
+                    child: GlassContainer(
+                      palette: palette,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
+                        horizontal: 24,
+                        vertical: 18,
                       ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(9),
-                        color:
-                            isSelected ? palette.accent : Colors.transparent,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          CircularProgressIndicator(color: palette.accent),
+                          const SizedBox(height: 12),
+                          Text(
+                            'در حال باز کردن کتاب...',
+                            style: TextStyle(
+                              color: palette.textPrimary,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: isSelected
-                              ? palette.accentForeground
-                              : palette.textSecondary,
+                    ),
+                  ),
+                ),
+              if (errorMessage != null)
+                ColoredBox(
+                  color: palette.glassFillStart.withAlpha(230),
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: GlassContainer(
+                        palette: palette,
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              color: Colors.redAccent,
+                              size: 38,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'خطا در بارگذاری فایل PDF',
+                              style: TextStyle(
+                                color: palette.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              errorMessage,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: palette.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            FilledButton.icon(
+                              onPressed: () {
+                                context.read<PdfReaderController>().initialize(
+                                      reason: 'User tapped Retry in Error Overlay',
+                                    );
+                              },
+                              style: FilledButton.styleFrom(
+                                backgroundColor: palette.accent,
+                                foregroundColor: palette.accentForeground,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: const Icon(Icons.refresh_rounded, size: 18),
+                              label: const Text('تلاش مجدد'),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ],
-
-          const SizedBox(width: 6),
-
-          // Search Button
-          GlassIconButton(
-            icon: Icons.search_rounded,
-            tooltip: 'جستجو در متن PDF',
-            isActive: _isSearchVisible || pdfController.searchQuery.isNotEmpty,
-            palette: palette,
-            onPressed: () {
-              setState(() {
-                _isSearchVisible = !_isSearchVisible;
-              });
-              if (!_isSearchVisible && pdfController.searchQuery.isNotEmpty) {
-                context.read<PdfReaderController>().clearSearch(
-                      reason: 'User toggled off search from Glass Top Bar',
-                    );
-              }
-            },
-          ),
-          const SizedBox(width: 6),
-
-          // Bookmark Toggle Button
-          GlassIconButton(
-            icon: isBookmarked
-                ? Icons.bookmark_rounded
-                : Icons.bookmark_border_rounded,
-            tooltip: isBookmarked ? 'حذف نشان صفحه' : 'نشان‌گذاری صفحه فعلی',
-            isActive: isBookmarked,
-            activeColor: palette.bookmarkActive,
-            palette: palette,
-            onPressed: () =>
-                _toggleCurrentPageBookmark(pdfController, bookmarkService),
-          ),
-          const SizedBox(width: 6),
-
-          // Theme Mode Cycle Button (Light -> Dark -> Sepia)
-          GlassIconButton(
-            icon: _themeIcon(themeController.themeMode),
-            tooltip: 'تغییر حالت مطالعه (${themeController.themeLabel})',
-            palette: palette,
-            onPressed: () => context.read<ThemeController>().cycleThemeMode(
-                  reason: 'User cycled reading theme from Glass Top Bar',
+                  ),
                 ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+class _ReaderTopBar extends StatelessWidget {
+  final GlassThemePalette palette;
+  final bool isSearchVisible;
+  final VoidCallback onOpenDrawer;
+  final VoidCallback onBackHome;
+  final VoidCallback onToggleSearch;
+  final VoidCallback onToggleBookmark;
+
+  const _ReaderTopBar({
+    required this.palette,
+    required this.isSearchVisible,
+    required this.onOpenDrawer,
+    required this.onBackHome,
+    required this.onToggleSearch,
+    required this.onToggleBookmark,
+  });
 
   IconData _themeIcon(ReadingThemeMode mode) {
     switch (mode) {
@@ -550,189 +568,162 @@ class _StubScreenState extends State<StubScreen> {
     }
   }
 
-  Widget _buildPdfViewport({
-    required PdfReaderController pdfController,
-    required ThemeController themeController,
-    required GlassThemePalette palette,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: palette.glassBorder.withAlpha(140),
-          width: 1.1,
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: palette.glassShadow,
-            blurRadius: 28,
-            offset: const Offset(0, 12),
+  @override
+  Widget build(BuildContext context) {
+    final PdfReaderController pdfController =
+        context.watch<PdfReaderController>();
+    final BookmarkService bookmarkService = context.watch<BookmarkService>();
+    final ThemeController themeController = context.watch<ThemeController>();
+
+    final LessonModel? activeLesson = pdfController.activeLesson;
+    final String bookTitle =
+        pdfController.getBookTitle(pdfController.loadedBookPath);
+    final bool isBookmarked = bookmarkService.isPageBookmarked(
+      pdfController.loadedBookPath,
+      pdfController.currentPageNumber,
+    );
+
+    return GlassContainer(
+      palette: palette,
+      borderRadius: BorderRadius.circular(18),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      child: Row(
+        children: <Widget>[
+          GlassIconButton(
+            icon: Icons.arrow_forward_rounded,
+            tooltip: 'بازگشت به صفحه اصلی',
+            onPressed: onBackHome,
+            palette: palette,
+            size: 36,
+          ),
+          const SizedBox(width: 6),
+          GlassIconButton(
+            icon: Icons.menu_rounded,
+            tooltip: 'فهرست درس‌ها',
+            onPressed: onOpenDrawer,
+            palette: palette,
+            size: 36,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: GestureDetector(
+              onTap: onOpenDrawer,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    activeLesson != null ? activeLesson.title : bookTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    activeLesson != null
+                        ? '$bookTitle · ${activeLesson.pageRangeLabel}'
+                        : bookTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          GlassIconButton(
+            icon: Icons.search_rounded,
+            tooltip: 'جستجو در متن',
+            isActive: isSearchVisible || pdfController.searchQuery.isNotEmpty,
+            palette: palette,
+            size: 36,
+            onPressed: onToggleSearch,
+          ),
+          const SizedBox(width: 5),
+          GlassIconButton(
+            icon: isBookmarked
+                ? Icons.bookmark_rounded
+                : Icons.bookmark_border_rounded,
+            tooltip: isBookmarked ? 'حذف نشان صفحه' : 'نشان‌گذاری صفحه',
+            isActive: isBookmarked,
+            activeColor: palette.bookmarkActive,
+            palette: palette,
+            size: 36,
+            onPressed: onToggleBookmark,
+          ),
+          const SizedBox(width: 5),
+          GlassIconButton(
+            icon: _themeIcon(themeController.themeMode),
+            tooltip: 'تغییر حالت مطالعه (${themeController.themeLabel})',
+            palette: palette,
+            size: 36,
+            onPressed: () => context.read<ThemeController>().cycleThemeMode(
+                  reason: 'User cycled theme from Reader Top Bar',
+                ),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(21),
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            ColorFiltered(
-              colorFilter: themeController.pdfReadingColorFilter,
-              child: KeyedSubtree(
-                key: ValueKey<String>(pdfController.loadedBookPath),
-                child: SfPdfViewer.asset(
-                  pdfController.loadedBookPath,
-                  controller: pdfController.pdfViewerController,
-                  onDocumentLoaded: pdfController.onPdfDocumentLoaded,
-                  onDocumentLoadFailed: pdfController.onPdfDocumentLoadFailed,
-                  onPageChanged: pdfController.onPdfPageChanged,
-                  canShowScrollHead: true,
-                  canShowScrollStatus: true,
-                ),
-              ),
-            ),
-
-            // Loading Glass Overlay
-            if (pdfController.isLoading)
-              BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: Center(
-                  child: GlassContainer(
-                    palette: palette,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 18,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        CircularProgressIndicator(color: palette.accent),
-                        const SizedBox(height: 12),
-                        Text(
-                          'در حال آماده‌سازی کتاب...',
-                          style: TextStyle(
-                            color: palette.textPrimary,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-            // Error Glass Overlay
-            if (pdfController.errorMessage != null)
-              BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: GlassContainer(
-                      palette: palette,
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          const Icon(
-                            Icons.error_outline_rounded,
-                            color: Colors.redAccent,
-                            size: 38,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            'خطا در بارگذاری فایل PDF',
-                            style: TextStyle(
-                              color: palette.textPrimary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            pdfController.errorMessage!,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: palette.textSecondary,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          FilledButton.icon(
-                            onPressed: () {
-                              context.read<PdfReaderController>().initialize(
-                                    reason:
-                                        'User tapped Retry button in Error Overlay',
-                                  );
-                            },
-                            style: FilledButton.styleFrom(
-                              backgroundColor: palette.accent,
-                              foregroundColor: palette.accentForeground,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            icon: const Icon(Icons.refresh_rounded, size: 18),
-                            label: const Text('تلاش مجدد'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
+}
 
-  Widget _buildGlassBottomDock({
-    required BuildContext context,
-    required PdfReaderController pdfController,
-    required GlassThemePalette palette,
-  }) {
+class _ReaderBottomDock extends StatelessWidget {
+  final GlassThemePalette palette;
+  final VoidCallback onTapPageJump;
+  final VoidCallback onEnterFullscreen;
+
+  const _ReaderBottomDock({
+    required this.palette,
+    required this.onTapPageJump,
+    required this.onEnterFullscreen,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final PdfReaderController pdfController =
+        context.watch<PdfReaderController>();
     final int zoomPercent = (pdfController.zoomLevel * 100).round();
 
     return GlassContainer(
       palette: palette,
-      borderRadius: BorderRadius.circular(22),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      blurSigma: 22,
+      borderRadius: BorderRadius.circular(18),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
       child: Row(
         children: <Widget>[
-          // Previous Page Button
           GlassIconButton(
             icon: Icons.chevron_right_rounded,
             tooltip: 'صفحه قبل',
             palette: palette,
+            size: 36,
             onPressed: pdfController.hasPreviousPage
                 ? () => context.read<PdfReaderController>().previousPage(
-                      reason: 'User tapped Previous Page in Glass Bottom Dock',
+                      reason: 'User tapped Previous Page in Bottom Dock',
                     )
                 : null,
           ),
           const SizedBox(width: 6),
-
-          // Tappable Page Indicator -> Opens Jump-to-Page Glass Dialog
           Expanded(
             child: Center(
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => _showJumpToPageDialog(
-                    context,
-                    palette,
-                    pdfController,
-                  ),
+                  borderRadius: BorderRadius.circular(11),
+                  onTap: onTapPageJump,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
+                      horizontal: 12,
+                      vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(11),
                       color: palette.textPrimary.withAlpha(14),
                       border: Border.all(
                         color: palette.glassBorder.withAlpha(110),
@@ -744,7 +735,7 @@ class _StubScreenState extends State<StubScreen> {
                           : 'صفحه ${pdfController.currentPageNumber}',
                       style: TextStyle(
                         color: palette.textPrimary,
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -753,51 +744,46 @@ class _StubScreenState extends State<StubScreen> {
               ),
             ),
           ),
-
           const SizedBox(width: 6),
-
-          // Next Page Button
           GlassIconButton(
             icon: Icons.chevron_left_rounded,
             tooltip: 'صفحه بعد',
             palette: palette,
+            size: 36,
             onPressed: pdfController.hasNextPage
                 ? () => context.read<PdfReaderController>().nextPage(
-                      reason: 'User tapped Next Page in Glass Bottom Dock',
+                      reason: 'User tapped Next Page in Bottom Dock',
                     )
                 : null,
           ),
-
           Container(
             width: 1,
-            height: 24,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
+            height: 22,
+            margin: const EdgeInsets.symmetric(horizontal: 6),
             color: palette.glassBorder.withAlpha(110),
           ),
-
-          // Zoom Controls (- / 100% / +)
           GlassIconButton(
             icon: Icons.remove_rounded,
             tooltip: 'کوچک‌نمایی',
             palette: palette,
-            size: 34,
+            size: 32,
             onPressed: pdfController.zoomLevel > 1.0
                 ? () => context.read<PdfReaderController>().zoomOut(
-                      reason: 'User tapped Zoom Out in Glass Bottom Dock',
+                      reason: 'User tapped Zoom Out in Bottom Dock',
                     )
                 : null,
           ),
           GestureDetector(
             onTap: () => context.read<PdfReaderController>().resetZoom(
-                  reason: 'User tapped Zoom % to reset zoom to 100%',
+                  reason: 'User tapped Zoom % to reset',
                 ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 5),
               child: Text(
                 '$zoomPercent%',
                 style: TextStyle(
                   color: palette.textPrimary,
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -807,23 +793,20 @@ class _StubScreenState extends State<StubScreen> {
             icon: Icons.add_rounded,
             tooltip: 'بزرگ‌نمایی',
             palette: palette,
-            size: 34,
+            size: 32,
             onPressed: pdfController.zoomLevel < 3.0
                 ? () => context.read<PdfReaderController>().zoomIn(
-                      reason: 'User tapped Zoom In in Glass Bottom Dock',
+                      reason: 'User tapped Zoom In in Bottom Dock',
                     )
                 : null,
           ),
-
-          const SizedBox(width: 6),
-
-          // Fullscreen / Immersive Focus Reading Mode Toggle
+          const SizedBox(width: 5),
           GlassIconButton(
             icon: Icons.fullscreen_rounded,
-            tooltip: 'حالت مطالعه تمام‌صفحه',
+            tooltip: 'حالت تمام‌صفحه',
             palette: palette,
-            size: 34,
-            onPressed: () => setState(() => _isImmersiveMode = true),
+            size: 32,
+            onPressed: onEnterFullscreen,
           ),
         ],
       ),

@@ -7,6 +7,18 @@
 class AppConstants {
   AppConstants._();
 
+  // App Branding & Version
+  static const String appDisplayName = 'تفسیر آیات دهم';
+  static const String appSubtitle = 'دین و زندگی پایه دهم · بر اساس تفسیر نور';
+  static const String appVersion = '1.1.0';
+  static const String creatorsLabel = 'Parham  ✦  Amir';
+
+  // GitHub Releases Update Endpoints (used ONLY when user taps "بررسی بروزرسانی")
+  static const String githubLatestReleaseApiUrl =
+      'https://api.github.com/repos/pdf-apk/change-thename/releases/latest';
+  static const String githubLatestReleasePageUrl =
+      'https://github.com/pdf-apk/change-thename/releases/tag/latest-apk';
+
   // Asset Paths (Bundled offline PDFs & lessons manifest)
   static const String lessonsJsonPath = 'assets/data/lessons.json';
   static const String defaultBook1Path = 'assets/pdfs/book1.pdf';

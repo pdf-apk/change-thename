@@ -71,9 +71,9 @@ class _ReaderSearchBarState extends State<ReaderSearchBar> {
 
     return GlassContainer(
       palette: palette,
-      borderRadius: BorderRadius.circular(18),
+      enableBlur: false,
+      borderRadius: BorderRadius.circular(16),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      blurSigma: 22,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[

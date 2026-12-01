@@ -30,17 +30,28 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Read App Version from pubspec.yaml
+        id: version
+        run: |
+          APP_VER=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
+          echo "app_version=$APP_VER" >> "$GITHUB_OUTPUT"
+          echo "Detected App Version: $APP_VER"
+
       - name: Generate Android platform files if missing
         run: |
           if [ ! -d "android" ]; then
-            flutter create --platforms=android --org com.offlinepdf.reader --project-name offline_pdf_reader .
+            flutter create --platforms=android --org com.tafsir.dahom --project-name offline_pdf_reader .
             rm -f test/widget_test.dart
           fi
 
-      - name: Configure Android App Label & Permissions
+      - name: Configure Android App Label & Optional Update Permission
         run: |
-          if [ -f "android/app/src/main/AndroidManifest.xml" ]; then
-            sed -i 's/android:label="[^"]*"/android:label="کتاب‌خوان آفلاین"/g' android/app/src/main/AndroidManifest.xml
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            sed -i 's/android:label="[^"]*"/android:label="تفسیر آیات دهم"/g' "$MANIFEST"
+            if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+              sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$MANIFEST"
+            fi
           fi
 
       - name: Install Flutter dependencies
@@ -55,27 +66,33 @@ jobs:
       - name: Prepare APK output file
         run: |
           mkdir -p release_output
-          cp build/app/outputs/flutter-apk/app-release.apk release_output/offline-pdf-reader.apk
-          ls -lh release_output/offline-pdf-reader.apk
+          cp build/app/outputs/flutter-apk/app-release.apk release_output/tafsir-ayat-dahom.apk
+          ls -lh release_output/tafsir-ayat-dahom.apk
 
       - name: Upload APK as GitHub Actions Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: offline-pdf-reader-apk
-          path: release_output/offline-pdf-reader.apk
+          name: tafsir-ayat-dahom-apk
+          path: release_output/tafsir-ayat-dahom.apk
           retention-days: 30
 
       - name: Publish Direct Download Release (latest-apk)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
-          name: "Offline PDF Reader (Latest APK)"
+          name: "تفسیر آیات دهم — نسخه v${{ steps.version.outputs.app_version }}"
           body: |
-            نسخهٔ نهایی و آماده نصب **کتاب‌خوان آفلاین (Glassmorphism UI)** برای اندروید.
+            نسخهٔ نهایی **تفسیر آیات دین و زندگی پایه دهم (v${{ steps.version.outputs.app_version }})** — طراحی و توسعه: **Parham & Amir**
+
+            ### تغییرات این نسخه:
+            - رفع کامل لگ و بهینه‌سازی سرعت اسکرول PDF (حذف بلورهای سنگین GPU روی PDF و ایزوله‌سازی RepaintBoundary)
+            - صفحه اصلی جدید بدون لود خودکار PDF هنگام باز شدن برنامه
+            - فونت فارسی اختصاصی **وزیرمتن (Vazirmatn)** در کل رابط کاربری
+            - قابلیت بررسی بروزرسانی مستقیم از داخل برنامه (متصل به GitHub Releases)
 
             ### دانلود مستقیم فایل نصبی:
-            روی فایل **`offline-pdf-reader.apk`** در بخش Assets زیر کلیک کنید و روی گوشی اندرویدی نصب نمایید.
-          files: release_output/offline-pdf-reader.apk
+            روی فایل **`tafsir-ayat-dahom.apk`** در بخش Assets زیر کلیک کنید و روی گوشی اندرویدی نصب نمایید.
+          files: release_output/tafsir-ayat-dahom.apk
           make_latest: true
           overwrite_files: true
         env:

@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android Release (Myket & Bazaar)
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build Release APK
+    name: Build Signed Release APK & AAB
     runs-on: ubuntu-latest
 
     steps:
@@ -33,9 +33,12 @@ jobs:
       - name: Read App Version from pubspec.yaml
         id: version
         run: |
-          APP_VER=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
+          FULL_VER=$(grep '^version:' pubspec.yaml | awk '{print $2}')
+          APP_VER=$(echo "$FULL_VER" | cut -d'+' -f1)
+          BUILD_NUM=$(echo "$FULL_VER" | cut -d'+' -f2)
           echo "app_version=$APP_VER" >> "$GITHUB_OUTPUT"
-          echo "Detected App Version: $APP_VER"
+          echo "build_number=$BUILD_NUM" >> "$GITHUB_OUTPUT"
+          echo "Detected App Version: $APP_VER (versionCode: $BUILD_NUM)"
 
       - name: Generate Android platform files if missing
         run: |
@@ -44,15 +47,13 @@ jobs:
             rm -f test/widget_test.dart
           fi
 
-      - name: Configure Android App Label & Optional Update Permission
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if [ -f "$MANIFEST" ]; then
-            sed -i 's/android:label="[^"]*"/android:label="تفسیر آیات دهم"/g' "$MANIFEST"
-            if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
-              sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$MANIFEST"
-            fi
-          fi
+      - name: Configure Release Signing, App Icon & Label
+        env:
+          ANDROID_RELEASE_KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_B64 }}
+          ANDROID_RELEASE_STORE_PASS: ${{ secrets.ANDROID_RELEASE_STORE_PASS }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASS: ${{ secrets.ANDROID_RELEASE_KEY_PASS }}
+        run: python3 scripts/configure_android_release.py
 
       - name: Install Flutter dependencies
         run: flutter pub get
@@ -60,39 +61,79 @@ jobs:
       - name: Run Flutter static analysis
         run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
-      - name: Build Release APK
+      - name: Build Signed Release APK (Universal)
         run: flutter build apk --release
 
-      - name: Prepare APK output file
+      - name: Build Signed Release AAB (App Bundle)
+        run: flutter build appbundle --release
+
+      - name: Verify APK Signature, SHA Fingerprints & Store Compliance
         run: |
           mkdir -p release_output
-          cp build/app/outputs/flutter-apk/app-release.apk release_output/tafsir-ayat-dahom.apk
-          ls -lh release_output/tafsir-ayat-dahom.apk
+          APK_SRC="build/app/outputs/flutter-apk/app-release.apk"
+          AAB_SRC="build/app/outputs/bundle/release/app-release.aab"
+          APK_OUT="release_output/tafsir-ayat-din-o-zendegi-v${{ steps.version.outputs.app_version }}-release.apk"
+          AAB_OUT="release_output/tafsir-ayat-din-o-zendegi-v${{ steps.version.outputs.app_version }}-release.aab"
 
-      - name: Upload APK as GitHub Actions Artifact
+          cp "$APK_SRC" "$APK_OUT"
+          cp "$AAB_SRC" "$AAB_OUT"
+
+          BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/"* | sort -V | tail -n 1)
+          APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
+          AAPT2="$BUILD_TOOLS_DIR/aapt2"
+
+          echo "=== APKSIGNER VERIFY ===" | tee release_output/release-verification.txt
+          "$APKSIGNER" verify --verbose --print-certs "$APK_OUT" | tee -a release_output/release-verification.txt
+
+          if grep -qi "Android Debug" release_output/release-verification.txt; then
+            echo "ERROR: APK is signed with Android Debug key!"
+            exit 1
+          fi
+
+          echo "" | tee -a release_output/release-verification.txt
+          echo "=== AAPT2 BADGING ===" | tee -a release_output/release-verification.txt
+          "$AAPT2" dump badging "$APK_OUT" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|application-label|application-debuggable|uses-permission:)" | tee -a release_output/release-verification.txt
+
+          if "$AAPT2" dump badging "$APK_OUT" | grep -q "application-debuggable"; then
+            echo "ERROR: APK is debuggable! Refusing release."
+            exit 1
+          fi
+
+          echo "" | tee -a release_output/release-verification.txt
+          echo "=== FILE SHA-256 CHECKSUMS ===" | tee -a release_output/release-verification.txt
+          sha256sum "$APK_OUT" "$AAB_OUT" | tee -a release_output/release-verification.txt
+          ls -lh release_output/
+
+      - name: Upload Release Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: tafsir-ayat-dahom-apk
-          path: release_output/tafsir-ayat-dahom.apk
+          name: tafsir-ayat-din-o-zendegi-v${{ steps.version.outputs.app_version }}-release
+          path: release_output/
           retention-days: 30
 
       - name: Publish Direct Download Release (latest-apk)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
-          name: "تفسیر آیات دهم — نسخه v${{ steps.version.outputs.app_version }}"
+          name: "تفسیر آیات دین و زندگی — نسخه v${{ steps.version.outputs.app_version }}"
           body: |
-            نسخهٔ نهایی **تفسیر آیات دین و زندگی پایه دهم (v${{ steps.version.outputs.app_version }})** — طراحی و توسعه: **Parham & Amir**
+            نسخهٔ رسمی انتشار برای **مایکت** و **کافه‌بازار** — **تفسیر آیات دین و زندگی (v${{ steps.version.outputs.app_version }} / Build ${{ steps.version.outputs.build_number }})**
 
-            ### تغییرات این نسخه:
-            - رفع کامل لگ و بهینه‌سازی سرعت اسکرول PDF (حذف بلورهای سنگین GPU روی PDF و ایزوله‌سازی RepaintBoundary)
-            - صفحه اصلی جدید بدون لود خودکار PDF هنگام باز شدن برنامه
-            - فونت فارسی اختصاصی **وزیرمتن (Vazirmatn)** در کل رابط کاربری
-            - قابلیت بررسی بروزرسانی مستقیم از داخل برنامه (متصل به GitHub Releases)
+            ### مشخصات انتشار:
+            - **امضای رسمی دائمی (Release Keystore RSA-2048)** با پشتیبانی کامل از بروزرسانی‌های آینده روی مایکت و کافه‌بازار (v1 + v2 Signing)
+            - **آیکون اختصاصی جدید** (پشتیبانی کامل از Adaptive Icon اندروید)
+            - **نام برنامه:** تفسیر آیات دین و زندگی
+            - **شناسه بسته (Package ID):** `com.tafsir.dahom.offline_pdf_reader`
+            - **وضعیت دیباگ:** غیرفعال (`debuggable=false`)
 
-            ### دانلود مستقیم فایل نصبی:
-            روی فایل **`tafsir-ayat-dahom.apk`** در بخش Assets زیر کلیک کنید و روی گوشی اندرویدی نصب نمایید.
-          files: release_output/tafsir-ayat-dahom.apk
+            ### فایل‌های آماده آپلود:
+            - `tafsir-ayat-din-o-zendegi-v${{ steps.version.outputs.app_version }}-release.apk` (مناسب انتشار مستقیم در مایکت و کافه‌بازار و نصب مستقیم)
+            - `tafsir-ayat-din-o-zendegi-v${{ steps.version.outputs.app_version }}-release.aab` (بسته App Bundle امضاشده)
+            - `release-verification.txt` (گزارش کامل تایید امضا و SHA-1 / SHA-256)
+          files: |
+            release_output/tafsir-ayat-din-o-zendegi-v${{ steps.version.outputs.app_version }}-release.apk
+            release_output/tafsir-ayat-din-o-zendegi-v${{ steps.version.outputs.app_version }}-release.aab
+            release_output/release-verification.txt
           make_latest: true
           overwrite_files: true
         env:

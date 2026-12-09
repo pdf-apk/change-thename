@@ -10,7 +10,7 @@ class AppConstants {
   // App Branding & Version
   static const String appDisplayName = 'تفسیر آیات دین و زندگی';
   static const String appSubtitle = 'دین و زندگی پایه دهم · بر اساس تفسیر نور';
-  static const String appVersion = '1.2.0';
+  static const String appVersion = '1.2.1';
   static const String creatorsLabel = 'Parham  ✦  Amir';
 
   // GitHub Releases Update Endpoints (used ONLY when user taps "بررسی بروزرسانی")
@@ -23,6 +23,7 @@ class AppConstants {
   static const String lessonsJsonPath = 'assets/data/lessons.json';
   static const String defaultBook1Path = 'assets/pdfs/book1.pdf';
   static const String defaultBook2Path = 'assets/pdfs/book2.pdf';
+  static const String appIconAssetPath = 'assets/icon/app_icon.png';
 
   // SharedPreferences Storage Keys
   static const String prefLastLessonId = 'last_lesson_id';

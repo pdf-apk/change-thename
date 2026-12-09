@@ -339,7 +339,7 @@ class GlassAmbientBackdrop extends StatelessWidget {
   }
 }
 
-/// Signature emerald-and-gold frosted badge crediting Parham & Amir.
+/// Compact, subtle signature pill crediting Parham & Amir.
 class CreatorsSignatureBadge extends StatelessWidget {
   final GlassThemePalette palette;
   final bool compact;
@@ -353,50 +353,26 @@ class CreatorsSignatureBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (compact) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(
-            begin: Alignment.centerRight,
-            end: Alignment.centerLeft,
-            colors: <Color>[
-              Color(0xFF0A2E2A),
-              Color(0xFF134E4A),
-            ],
-          ),
-          border: Border.all(
-            color: const Color(0x88F59E0B),
-            width: 1.0,
-          ),
-        ),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            const Icon(
+            Icon(
               Icons.auto_awesome_rounded,
-              size: 14,
-              color: Color(0xFFFBBF24),
+              size: 11,
+              color: palette.accentSecondary.withAlpha(200),
             ),
-            const SizedBox(width: 6),
-            const Text(
-              'ساخته شده توسط',
-              style: TextStyle(
-                color: Color(0xCCECFDF5),
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(width: 6),
-            const Directionality(
+            const SizedBox(width: 5),
+            Directionality(
               textDirection: TextDirection.ltr,
               child: Text(
-                AppConstants.creatorsLabel,
+                '${AppConstants.creatorsLabel} · v${AppConstants.appVersion}',
                 style: TextStyle(
-                  color: Color(0xFFFDE68A),
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
+                  color: palette.textSecondary.withAlpha(210),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.3,
                 ),
               ),
             ),
@@ -405,101 +381,63 @@ class CreatorsSignatureBadge extends StatelessWidget {
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: <Color>[
-            Color(0xFF072B27),
-            Color(0xFF0F3D39),
-            Color(0xFF153238),
-          ],
-        ),
-        border: Border.all(
-          color: const Color(0x99F59E0B),
-          width: 1.15,
-        ),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x28062C27),
-            blurRadius: 18,
-            offset: Offset(0, 8),
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          color: palette.textPrimary.withAlpha(10),
+          border: Border.all(
+            color: palette.glassBorder.withAlpha(125),
+            width: 1.0,
           ),
-        ],
-      ),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(13),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: <Color>[
-                  Color(0xFFFBBF24),
-                  Color(0xFFD97706),
-                ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              Icons.auto_awesome_rounded,
+              size: 13,
+              color: palette.accentSecondary,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'ساخت:',
+              style: TextStyle(
+                color: palette.textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
               ),
             ),
-            child: const Icon(
-              Icons.code_rounded,
-              color: Color(0xFF06201D),
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const Text(
-                  'طراحی و توسعه اختصاصی',
-                  style: TextStyle(
-                    color: Color(0xB3CCFBF1),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                  ),
+            const SizedBox(width: 5),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                AppConstants.creatorsLabel,
+                style: TextStyle(
+                  color: palette.textPrimary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.4,
                 ),
-                const SizedBox(height: 2),
-                const Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    AppConstants.creatorsLabel,
-                    style: TextStyle(
-                      color: Color(0xFFFEF3C7),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              color: const Color(0x24FBBF24),
-              border: Border.all(
-                color: const Color(0x66FBBF24),
               ),
             ),
-            child: const Text(
+            Container(
+              width: 1,
+              height: 11,
+              margin: const EdgeInsets.symmetric(horizontal: 7),
+              color: palette.glassBorder.withAlpha(140),
+            ),
+            Text(
               'v${AppConstants.appVersion}',
               style: TextStyle(
-                color: Color(0xFFFDE68A),
-                fontSize: 11.5,
+                color: palette.accent,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

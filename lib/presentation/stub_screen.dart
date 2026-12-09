@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import '../core/constants/app_constants.dart';
 import '../data/models/lesson_model.dart';
 import '../data/services/bookmark_service.dart';
 import '../logic/controllers/pdf_reader_controller.dart';
@@ -379,12 +380,29 @@ class _StubScreenState extends State<StubScreen> {
 }
 
 /// Completely isolated PDF viewer subtree wrapped in `RepaintBoundary`.
-/// Never rebuilds when page indicator, search text, or bookmarks change.
-/// Skips `ColorFiltered` completely in Light mode to avoid GPU `saveLayer` lag.
-class _IsolatedPdfViewport extends StatelessWidget {
+/// Defers mounting `SfPdfViewer` until the route transition settles (~260ms)
+/// so page navigation stays locked at 60/120fps, with a smooth animated loader.
+class _IsolatedPdfViewport extends StatefulWidget {
   final GlassThemePalette palette;
 
   const _IsolatedPdfViewport({required this.palette});
+
+  @override
+  State<_IsolatedPdfViewport> createState() => _IsolatedPdfViewportState();
+}
+
+class _IsolatedPdfViewportState extends State<_IsolatedPdfViewport> {
+  bool _isTransitionSettled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(milliseconds: 260), () {
+      if (mounted) {
+        setState(() => _isTransitionSettled = true);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -405,28 +423,36 @@ class _IsolatedPdfViewport extends StatelessWidget {
     final PdfReaderController pdfController =
         context.read<PdfReaderController>();
     final ThemeController themeController = context.read<ThemeController>();
+    final GlassThemePalette palette = widget.palette;
+    final String bookTitle = pdfController.getBookTitle(loadedBookPath);
 
-    Widget viewer = KeyedSubtree(
-      key: ValueKey<String>(loadedBookPath),
-      child: SfPdfViewer.asset(
-        loadedBookPath,
-        controller: pdfController.pdfViewerController,
-        onDocumentLoaded: pdfController.onPdfDocumentLoaded,
-        onDocumentLoadFailed: pdfController.onPdfDocumentLoadFailed,
-        onPageChanged: pdfController.onPdfPageChanged,
-        canShowScrollHead: true,
-        canShowScrollStatus: false,
-        pageSpacing: 6,
-      ),
-    );
-
-    // Crucial performance optimization: avoid GPU offscreen saveLayer in Light mode!
-    if (themeMode != ReadingThemeMode.light) {
-      viewer = ColorFiltered(
-        colorFilter: themeController.pdfReadingColorFilter,
-        child: viewer,
+    Widget? viewer;
+    if (_isTransitionSettled) {
+      viewer = KeyedSubtree(
+        key: ValueKey<String>(loadedBookPath),
+        child: SfPdfViewer.asset(
+          loadedBookPath,
+          controller: pdfController.pdfViewerController,
+          onDocumentLoaded: pdfController.onPdfDocumentLoaded,
+          onDocumentLoadFailed: pdfController.onPdfDocumentLoadFailed,
+          onPageChanged: pdfController.onPdfPageChanged,
+          canShowScrollHead: true,
+          canShowScrollStatus: false,
+          pageSpacing: 6,
+        ),
       );
+
+      // Avoid GPU offscreen saveLayer in Light mode for locked 60/120fps scrolling.
+      if (themeMode != ReadingThemeMode.light) {
+        viewer = ColorFiltered(
+          colorFilter: themeController.pdfReadingColorFilter,
+          child: viewer,
+        );
+      }
     }
+
+    final bool showLoader =
+        (!_isTransitionSettled || isLoading) && errorMessage == null;
 
     return RepaintBoundary(
       child: Container(
@@ -445,38 +471,22 @@ class _IsolatedPdfViewport extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: <Widget>[
-              viewer,
-              if (isLoading)
-                ColoredBox(
-                  color: palette.glassFillStart.withAlpha(210),
-                  child: Center(
-                    child: GlassContainer(
-                      palette: palette,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 18,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          CircularProgressIndicator(color: palette.accent),
-                          const SizedBox(height: 12),
-                          Text(
-                            'در حال باز کردن کتاب...',
-                            style: TextStyle(
-                              color: palette.textPrimary,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+              if (viewer != null) viewer,
+              IgnorePointer(
+                ignoring: !showLoader,
+                child: AnimatedOpacity(
+                  opacity: showLoader ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOut,
+                  child: _PrettyPdfLoadingOverlay(
+                    palette: palette,
+                    bookTitle: bookTitle,
                   ),
                 ),
+              ),
               if (errorMessage != null)
                 ColoredBox(
-                  color: palette.glassFillStart.withAlpha(230),
+                  color: palette.glassFillStart.withAlpha(235),
                   child: Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
@@ -513,7 +523,8 @@ class _IsolatedPdfViewport extends StatelessWidget {
                             FilledButton.icon(
                               onPressed: () {
                                 context.read<PdfReaderController>().initialize(
-                                      reason: 'User tapped Retry in Error Overlay',
+                                      reason:
+                                          'User tapped Retry in Error Overlay',
                                     );
                               },
                               style: FilledButton.styleFrom(
@@ -533,6 +544,131 @@ class _IsolatedPdfViewport extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PrettyPdfLoadingOverlay extends StatefulWidget {
+  final GlassThemePalette palette;
+  final String bookTitle;
+
+  const _PrettyPdfLoadingOverlay({
+    required this.palette,
+    required this.bookTitle,
+  });
+
+  @override
+  State<_PrettyPdfLoadingOverlay> createState() =>
+      _PrettyPdfLoadingOverlayState();
+}
+
+class _PrettyPdfLoadingOverlayState extends State<_PrettyPdfLoadingOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+  late final Animation<double> _scaleAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat(reverse: true);
+    _scaleAnim = Tween<double>(begin: 0.94, end: 1.04).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final GlassThemePalette palette = widget.palette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: <Color>[
+            palette.glassFillStart.withAlpha(248),
+            palette.glassFillEnd.withAlpha(244),
+          ],
+        ),
+      ),
+      child: Center(
+        child: GlassContainer(
+          palette: palette,
+          borderRadius: BorderRadius.circular(24),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+          child: SizedBox(
+            width: 210,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                ScaleTransition(
+                  scale: _scaleAnim,
+                  child: Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: palette.accent.withAlpha(45),
+                          blurRadius: 18,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: Image.asset(
+                        AppConstants.appIconAssetPath,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  widget.bookTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: palette.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'در حال آماده‌سازی صفحات...',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: palette.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    minHeight: 4.5,
+                    backgroundColor: palette.textPrimary.withAlpha(18),
+                    valueColor: AlwaysStoppedAnimation<Color>(palette.accent),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

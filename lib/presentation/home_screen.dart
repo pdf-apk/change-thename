@@ -39,8 +39,26 @@ class HomeScreen extends StatelessWidget {
 
     if (!context.mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const StubScreen(),
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 240),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (_, __, ___) => const StubScreen(),
+        transitionsBuilder: (_, Animation<double> animation, __, Widget child) {
+          final CurvedAnimation curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.025),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
       ),
     );
   }
@@ -526,31 +544,21 @@ class HomeScreen extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topRight,
-                          end: Alignment.bottomLeft,
-                          colors: <Color>[
-                            Color(0xFF0F766E),
-                            Color(0xFF064E3B),
-                          ],
-                        ),
-                        border: Border.all(
-                          color: const Color(0x99FBBF24),
-                          width: 1.2,
-                        ),
+                        borderRadius: BorderRadius.circular(14),
                         boxShadow: const <BoxShadow>[
                           BoxShadow(
-                            color: Color(0x2B0F766E),
-                            blurRadius: 14,
-                            offset: Offset(0, 6),
+                            color: Color(0x28064E3B),
+                            blurRadius: 12,
+                            offset: Offset(0, 5),
                           ),
                         ],
                       ),
-                      child: const Icon(
-                        Icons.auto_stories_rounded,
-                        color: Color(0xFFFDE68A),
-                        size: 25,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.asset(
+                          AppConstants.appIconAssetPath,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),

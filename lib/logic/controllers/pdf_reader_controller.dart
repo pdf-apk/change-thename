@@ -5,6 +5,7 @@
 // UI agents must consume `PdfReaderController` via Provider (`context.watch` / `context.read`).
 // ============================================================================
 
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import '../../core/constants/app_constants.dart';
@@ -34,6 +35,7 @@ class PdfReaderController extends ChangeNotifier {
   PdfTextSearchResult? _searchResult;
   String _searchQuery = '';
   bool _isSearching = false;
+  Timer? _saveDebounceTimer;
 
   PdfReaderController({
     required LessonRepository lessonRepository,
@@ -239,6 +241,7 @@ class PdfReaderController extends ChangeNotifier {
     _totalPagesCount = 0;
     _zoomLevel = AppConstants.defaultZoomLevel;
     _errorMessage = null;
+    _isLoading = true;
     _hasSavedSession = true;
     _activeLesson = lesson ?? fallbackLesson;
     _updateActiveLessonForPage(resolvedPage);
@@ -257,7 +260,7 @@ class PdfReaderController extends ChangeNotifier {
     );
 
     if (_activeLesson != null) {
-      await _userProgressService.saveProgress(
+      _scheduleProgressSave(
         lessonId: _activeLesson!.id,
         bookPath: _loadedBookPath,
         pageNumber: resolvedPage,
@@ -269,9 +272,12 @@ class PdfReaderController extends ChangeNotifier {
 
   /// Cleans up transient viewer state when user returns from Reader to Home.
   void detachReaderSession() {
+    _saveDebounceTimer?.cancel();
+    _saveDebounceTimer = null;
     clearSearch(reason: 'Clear search upon returning to HomeScreen');
     _totalPagesCount = 0;
     _zoomLevel = AppConstants.defaultZoomLevel;
+    _isLoading = false;
     _errorMessage = null;
   }
 
@@ -311,6 +317,7 @@ class PdfReaderController extends ChangeNotifier {
       clearSearch(
         reason: 'Clear active search before swapping PDF book to $targetBookPath',
       );
+      _isLoading = true;
       _totalPagesCount = 0;
       _pendingTargetPageAfterDocumentLoad = resolvedPage;
       _pendingJumpReason =
@@ -360,6 +367,7 @@ class PdfReaderController extends ChangeNotifier {
       clearSearch(
         reason: 'Reset in-PDF search state before loading new book ${lesson.bookPath}',
       );
+      _isLoading = true;
       _totalPagesCount = 0;
       _pendingTargetPageAfterDocumentLoad = lesson.pageNumber;
       _pendingJumpReason =
@@ -661,6 +669,7 @@ class PdfReaderController extends ChangeNotifier {
   void onPdfDocumentLoaded(PdfDocumentLoadedDetails details) {
     final int totalPages = details.document.pages.count;
     _totalPagesCount = totalPages;
+    _isLoading = false;
 
     AppLogger.logLoad(
       action: 'PdfReaderController.onPdfDocumentLoaded',
@@ -693,6 +702,7 @@ class PdfReaderController extends ChangeNotifier {
   }
 
   void onPdfDocumentLoadFailed(PdfDocumentLoadFailedDetails details) {
+    _isLoading = false;
     _errorMessage = '${details.error}: ${details.description}';
     AppLogger.logError(
       action: 'PdfReaderController.onPdfDocumentLoadFailed',
@@ -728,16 +738,16 @@ class PdfReaderController extends ChangeNotifier {
       },
     );
 
+    notifyListeners();
+
     if (_activeLesson != null) {
-      await _userProgressService.saveProgress(
+      _scheduleProgressSave(
         lessonId: _activeLesson!.id,
         bookPath: _loadedBookPath,
         pageNumber: newPage,
         reason: 'Auto-persist page scroll to page $newPage',
       );
     }
-
-    notifyListeners();
   }
 
   void _updateActiveLessonForPage(int page) {
@@ -754,8 +764,26 @@ class PdfReaderController extends ChangeNotifier {
     }
   }
 
+  void _scheduleProgressSave({
+    required String lessonId,
+    required String bookPath,
+    required int pageNumber,
+    required String reason,
+  }) {
+    _saveDebounceTimer?.cancel();
+    _saveDebounceTimer = Timer(const Duration(milliseconds: 450), () {
+      _userProgressService.saveProgress(
+        lessonId: lessonId,
+        bookPath: bookPath,
+        pageNumber: pageNumber,
+        reason: reason,
+      );
+    });
+  }
+
   @override
   void dispose() {
+    _saveDebounceTimer?.cancel();
     _searchResult?.removeListener(_onSearchResultChanged);
     pdfViewerController.dispose();
     super.dispose();

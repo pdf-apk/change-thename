@@ -83,25 +83,13 @@ class _ReaderGlassDrawerState extends State<ReaderGlassDrawer> {
                     children: <Widget>[
                       Row(
                         children: <Widget>[
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(13),
-                              gradient: const LinearGradient(
-                                colors: <Color>[
-                                  Color(0xFF0F766E),
-                                  Color(0xFF064E3B),
-                                ],
-                              ),
-                              border: Border.all(
-                                color: const Color(0x88FBBF24),
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.auto_stories_rounded,
-                              color: Color(0xFFFDE68A),
-                              size: 20,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.asset(
+                              AppConstants.appIconAssetPath,
+                              width: 40,
+                              height: 40,
+                              fit: BoxFit.cover,
                             ),
                           ),
                           const SizedBox(width: 10),
